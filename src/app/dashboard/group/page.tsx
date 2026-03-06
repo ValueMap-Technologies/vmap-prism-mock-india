@@ -75,8 +75,8 @@ function GroupDashboardContent() {
           <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive status="good" index={1} />
           <KPICard title="RAROC" value={formatPercent(groupRaroc)} gauge={{ value: groupRaroc, max: 30, thresholds: [10, 15] }} status={groupRaroc >= 15 ? 'good' : groupRaroc >= 10 ? 'warning' : 'danger'} index={2} />
           <KPICard title="NIM" value={formatPercent(groupNim)} gauge={{ value: groupNim, max: 6, thresholds: [2, 3] }} status={groupNim >= 3 ? 'good' : groupNim >= 2 ? 'warning' : 'danger'} index={3} />
-          <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" index={4} />
-          <KPICard title="Customers" value={formatCount(kpis.customerCount)} index={5} />
+          <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" status="good" index={4} />
+          <KPICard title="Customers" value={formatCount(kpis.customerCount)} status="good" index={5} />
         </div>
       </section>
 

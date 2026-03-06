@@ -58,8 +58,8 @@ function ProductManagerContent() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive status="good" index={0} />
           <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive status="good" index={1} />
-          <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" index={2} />
-          <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} index={3} />
+          <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" status="good" index={2} />
+          <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} status={perf.yield >= 9 ? 'good' : perf.yield >= 6 ? 'warning' : 'danger'} index={3} />
           <KPICard title="RAROC" value={formatPercent(perf.raroc)} gauge={{ value: perf.raroc, max: 30, thresholds: [10, 15] }} status={perf.raroc >= 15 ? 'good' : perf.raroc >= 10 ? 'warning' : 'danger'} index={4} />
           <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} gauge={{ value: product.utilizationRate, max: 100, thresholds: [50, 75] }} status={product.utilizationRate >= 75 ? 'good' : product.utilizationRate >= 50 ? 'warning' : 'danger'} index={5} />
         </div>
