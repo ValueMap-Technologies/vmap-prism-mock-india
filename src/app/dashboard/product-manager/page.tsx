@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
+import { SectionHeader } from '@/components/layout/section-header';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { ProfitabilityWaterfall } from '@/components/charts/profitability-chart';
@@ -33,7 +34,7 @@ function ProductManagerContent() {
     .sort((a, b) => b.totalRevenue - a.totalRevenue);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Product Dashboard</h2>
@@ -51,106 +52,121 @@ function ProductManagerContent() {
         </Select>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive status="good" index={0} />
-        <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive status="good" index={1} />
-        <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" index={2} />
-        <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} index={3} />
-        <KPICard title="RAROC" value={formatPercent(perf.raroc)} gauge={{ value: perf.raroc, max: 30, thresholds: [10, 15] }} status={perf.raroc >= 15 ? 'good' : perf.raroc >= 10 ? 'warning' : 'danger'} index={4} />
-        <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} gauge={{ value: product.utilizationRate, max: 100, thresholds: [50, 75] }} status={product.utilizationRate >= 75 ? 'good' : product.utilizationRate >= 50 ? 'warning' : 'danger'} index={5} />
-      </div>
+      <section className="space-y-4">
+        <SectionHeader title="Key Metrics" />
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive status="good" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive status="good" index={1} />
+          <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" index={2} />
+          <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} index={3} />
+          <KPICard title="RAROC" value={formatPercent(perf.raroc)} gauge={{ value: perf.raroc, max: 30, thresholds: [10, 15] }} status={perf.raroc >= 15 ? 'good' : perf.raroc >= 10 ? 'warning' : 'danger'} index={4} />
+          <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} gauge={{ value: product.utilizationRate, max: 100, thresholds: [50, 75] }} status={product.utilizationRate >= 75 ? 'good' : product.utilizationRate >= 50 ? 'warning' : 'danger'} index={5} />
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ProfitabilityWaterfall
-          title="Profitability Waterfall"
-          revenue={perf.revenue}
-          costOfFunds={perf.costOfFunds}
-          operatingCost={perf.operatingCost}
-          riskCost={perf.riskCost}
-          netIncome={perf.netIncome}
-        />
-        <TrendChart
-          title="Revenue & Profitability Trend"
-          data={perf.monthlyData}
-          lines={[
-            { key: 'revenue', name: 'Revenue', color: '#2563a0' },
-            { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
-          ]}
-          yAxisLabel="₹ Millions"
-        />
-      </div>
+      {/* Charts — 2/5 waterfall + 3/5 trend */}
+      <section className="space-y-4">
+        <SectionHeader title="Profitability Analysis" />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-2">
+            <ProfitabilityWaterfall
+              title="Profitability Waterfall"
+              revenue={perf.revenue}
+              costOfFunds={perf.costOfFunds}
+              operatingCost={perf.operatingCost}
+              riskCost={perf.riskCost}
+              netIncome={perf.netIncome}
+            />
+          </div>
+          <div className="lg:col-span-3">
+            <TrendChart
+              title="Revenue & Profitability Trend"
+              data={perf.monthlyData}
+              lines={[
+                { key: 'revenue', name: 'Revenue', color: '#2563a0' },
+                { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
+              ]}
+              yAxisLabel="₹ Millions"
+            />
+          </div>
+        </div>
+      </section>
 
-      {/* Pricing Analysis */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Pricing Analysis</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            <div>
-              <p className="text-sm text-muted-foreground">Average Rate</p>
-              <p className="text-xl font-bold">{formatPercent(product.averageRate)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Benchmark Rate</p>
-              <p className="text-xl font-bold">{formatPercent(product.benchmarkRate)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Spread vs Benchmark</p>
-              <p className="text-xl font-bold">
-                <Badge variant={product.averageRate >= product.benchmarkRate ? 'default' : 'destructive'}>
-                  {((product.averageRate - product.benchmarkRate) * 100).toFixed(0)} bps
-                </Badge>
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Segments Served</p>
-              <div className="flex gap-1 mt-1 flex-wrap">
-                {product.segments.map((s) => (
-                  <Badge key={s} variant="outline" className="capitalize">{s}</Badge>
-                ))}
+      <section className="space-y-4">
+        <SectionHeader title="Pricing" description="Rate analysis & positioning" />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Pricing Analysis</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div>
+                <p className="text-sm text-muted-foreground">Average Rate</p>
+                <p className="text-xl font-bold">{formatPercent(product.averageRate)}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Benchmark Rate</p>
+                <p className="text-xl font-bold">{formatPercent(product.benchmarkRate)}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Spread vs Benchmark</p>
+                <p className="text-xl font-bold">
+                  <Badge variant={product.averageRate >= product.benchmarkRate ? 'default' : 'destructive'}>
+                    {((product.averageRate - product.benchmarkRate) * 100).toFixed(0)} bps
+                  </Badge>
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Segments Served</p>
+                <div className="flex gap-1 mt-1 flex-wrap">
+                  {product.segments.map((s) => (
+                    <Badge key={s} variant="outline" className="capitalize">{s}</Badge>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </section>
 
-      {/* Customer Distribution */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Customers Using {product.name}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Segment</TableHead>
-                <TableHead>Tier</TableHead>
-                <TableHead className="text-right">Total Revenue</TableHead>
-                <TableHead className="text-right">Net Income</TableHead>
-                <TableHead className="text-right">RAROC</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {productCustomers.slice(0, 15).map((cust) => (
-                <TableRow key={cust.id}>
-                  <TableCell>
-                    <Link href={`/dashboard/relationship?customer=${cust.id}`} className="font-medium text-primary hover:underline">
-                      {cust.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell><Badge variant="outline" className="capitalize">{cust.segment}</Badge></TableCell>
-                  <TableCell><Badge variant="outline" className="capitalize">{cust.tier}</Badge></TableCell>
-                  <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
-                  <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+      <section className="space-y-4">
+        <SectionHeader title="Customer Distribution" />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Customers Using {product.name}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Segment</TableHead>
+                  <TableHead>Tier</TableHead>
+                  <TableHead className="text-right">Total Revenue</TableHead>
+                  <TableHead className="text-right">Net Income</TableHead>
+                  <TableHead className="text-right">RAROC</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {productCustomers.slice(0, 15).map((cust) => (
+                  <TableRow key={cust.id}>
+                    <TableCell>
+                      <Link href={`/dashboard/relationship?customer=${cust.id}`} className="font-medium text-primary hover:underline">
+                        {cust.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell><Badge variant="outline" className="capitalize">{cust.segment}</Badge></TableCell>
+                    <TableCell><Badge variant="outline" className="capitalize">{cust.tier}</Badge></TableCell>
+                    <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
+                    <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </section>
     </div>
   );
 }

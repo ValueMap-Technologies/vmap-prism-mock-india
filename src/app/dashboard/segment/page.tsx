@@ -3,8 +3,8 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
+import { SectionHeader } from '@/components/layout/section-header';
 import { KPICard } from '@/components/charts/kpi-card';
-import { RevenueChart } from '@/components/charts/revenue-chart';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { SEGMENTS, getSegment } from '@/data/segments';
 import { getCustomersBySegment } from '@/data/customers';
@@ -54,7 +54,7 @@ function SegmentDashboardContent() {
     .sort((a, b) => b.revenue - a.revenue);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Segment Dashboard</h2>
@@ -62,7 +62,6 @@ function SegmentDashboardContent() {
         </div>
       </div>
 
-      {/* Segment Tabs */}
       <Tabs value={selectedSegment} onValueChange={setSelectedSegment}>
         <TabsList>
           {SEGMENTS.map((s) => (
@@ -71,127 +70,134 @@ function SegmentDashboardContent() {
         </TabsList>
       </Tabs>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Revenue" value={formatCurrency(segment.revenue, true)} change="+7.5%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { revenue: number }) => m.revenue)} status="good" index={0} />
-        <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { netIncome: number }) => m.netIncome)} status="good" index={1} />
-        <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive gauge={{ value: segment.raroc, max: 30, thresholds: [10, 15] }} status={segment.raroc >= 15 ? 'good' : segment.raroc >= 10 ? 'warning' : 'danger'} index={2} />
-        <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} gauge={{ value: segment.nim, max: 6, thresholds: [2, 3] }} status={segment.nim >= 3 ? 'good' : segment.nim >= 2 ? 'warning' : 'danger'} index={3} />
-        <KPICard title="Customers" value={String(segment.customerCount)} subtitle="active" index={4} />
-        <KPICard title="Products" value={String(segment.productCount)} subtitle="active" index={5} />
-      </div>
+      <section className="space-y-4">
+        <SectionHeader title="Key Metrics" />
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <KPICard title="Revenue" value={formatCurrency(segment.revenue, true)} change="+7.5%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { revenue: number }) => m.revenue)} status="good" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { netIncome: number }) => m.netIncome)} status="good" index={1} />
+          <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive gauge={{ value: segment.raroc, max: 30, thresholds: [10, 15] }} status={segment.raroc >= 15 ? 'good' : segment.raroc >= 10 ? 'warning' : 'danger'} index={2} />
+          <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} gauge={{ value: segment.nim, max: 6, thresholds: [2, 3] }} status={segment.nim >= 3 ? 'good' : segment.nim >= 2 ? 'warning' : 'danger'} index={3} />
+          <KPICard title="Customers" value={String(segment.customerCount)} subtitle="active" index={4} />
+          <KPICard title="Products" value={String(segment.productCount)} subtitle="active" index={5} />
+        </div>
+      </section>
 
-      {/* Trend Chart */}
-      <TrendChart
-        title={`${segment.name} — Monthly Trend`}
-        data={segment.monthlyData}
-        lines={[
-          { key: 'revenue', name: 'Revenue', color: '#2563a0' },
-          { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
-        ]}
-        yAxisLabel="₹ Millions"
-      />
+      <section className="space-y-4">
+        <SectionHeader title="Trend" description="Monthly revenue & income" />
+        <TrendChart
+          title={`${segment.name} — Monthly Trend`}
+          data={segment.monthlyData}
+          lines={[
+            { key: 'revenue', name: 'Revenue', color: '#2563a0' },
+            { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
+          ]}
+          yAxisLabel="₹ Millions"
+        />
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Product Group Performance */}
+      <section className="space-y-4">
+        <SectionHeader title="Breakdown" description="Product groups & industry distribution" />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <Card className="lg:col-span-3">
+            <CardHeader>
+              <CardTitle className="text-base">Product Group Performance</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product Group</TableHead>
+                    <TableHead className="text-right">Revenue</TableHead>
+                    <TableHead className="text-right">Net Income</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {groupPerformance.map((g) => (
+                    <TableRow key={g.id}>
+                      <TableCell>
+                        <Link href={`/dashboard/group?group=${g.id}`} className="font-medium text-primary hover:underline">
+                          {g.name}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-right">{formatCurrency(g.revenue, true)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(g.netIncome, true)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-base">Industry Breakdown</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Industry</TableHead>
+                    <TableHead className="text-right">Revenue</TableHead>
+                    <TableHead className="text-right">Customers</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {industryBreakdown.map((ind) => (
+                    <TableRow key={ind.industry}>
+                      <TableCell className="font-medium">{ind.industry}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(ind.revenue, true)}</TableCell>
+                      <TableCell className="text-right">{ind.customers}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionHeader title="Relationships" description="Top customers in this segment" />
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Product Group Performance</CardTitle>
+            <CardTitle className="text-base">Top Customers — {segment.name}</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product Group</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Industry</TableHead>
+                  <TableHead>Tier</TableHead>
                   <TableHead className="text-right">Revenue</TableHead>
                   <TableHead className="text-right">Net Income</TableHead>
+                  <TableHead className="text-right">RAROC</TableHead>
+                  <TableHead className="text-right">Products</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {groupPerformance.map((g) => (
-                  <TableRow key={g.id}>
+                {topCustomers.map((cust) => (
+                  <TableRow key={cust.id}>
                     <TableCell>
-                      <Link href={`/dashboard/group?group=${g.id}`} className="font-medium text-primary hover:underline">
-                        {g.name}
+                      <Link href={`/dashboard/relationship?customer=${cust.id}`} className="font-medium text-primary hover:underline">
+                        {cust.name}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-right">{formatCurrency(g.revenue, true)}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(g.netIncome, true)}</TableCell>
+                    <TableCell>{cust.industry}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="capitalize">{cust.tier}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
+                    <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+                    <TableCell className="text-right">{cust.products.length}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
-
-        {/* Industry Breakdown */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Industry Breakdown</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Industry</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-right">Customers</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {industryBreakdown.map((ind) => (
-                  <TableRow key={ind.industry}>
-                    <TableCell className="font-medium">{ind.industry}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(ind.revenue, true)}</TableCell>
-                    <TableCell className="text-right">{ind.customers}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Top Customers */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Top Customers — {segment.name}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Industry</TableHead>
-                <TableHead>Tier</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead className="text-right">Net Income</TableHead>
-                <TableHead className="text-right">RAROC</TableHead>
-                <TableHead className="text-right">Products</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {topCustomers.map((cust) => (
-                <TableRow key={cust.id}>
-                  <TableCell>
-                    <Link href={`/dashboard/relationship?customer=${cust.id}`} className="font-medium text-primary hover:underline">
-                      {cust.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{cust.industry}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">{cust.tier}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
-                  <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
-                  <TableCell className="text-right">{cust.products.length}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      </section>
     </div>
   );
 }

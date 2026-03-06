@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
+import { SectionHeader } from '@/components/layout/section-header';
 import { KPICard } from '@/components/charts/kpi-card';
 import { SegmentPie } from '@/components/charts/segment-pie';
 import { CUSTOMERS, getCustomer } from '@/data/customers';
@@ -50,7 +51,7 @@ function RelationshipContent() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Relationship Dashboard</h2>
@@ -69,108 +70,122 @@ function RelationshipContent() {
       </div>
 
       {/* Customer Summary */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-            <div>
-              <p className="text-sm text-muted-foreground">Customer</p>
-              <p className="text-lg font-bold">{customer.name}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Segment</p>
-              <Badge variant="outline" className="capitalize mt-1">{customer.segment}</Badge>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Industry</p>
-              <p className="font-medium">{customer.industry}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Tier</p>
-              <Badge className="capitalize mt-1">{customer.tier}</Badge>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Relationship Since</p>
-              <p className="font-medium">{customer.relationshipSince}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Products</p>
-              <p className="font-medium">{customer.products.length} active</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive status="good" index={0} />
-        <KPICard title="Total Cost" value={formatCurrency(customer.totalCost, true)} index={1} />
-        <KPICard title="Net Income" value={formatCurrency(customer.netIncome, true)} change="+8.5%" trend="up" trendPositive status="good" index={2} />
-        <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive gauge={{ value: customer.raroc, max: 30, thresholds: [10, 15] }} status={customer.raroc >= 15 ? 'good' : customer.raroc >= 10 ? 'warning' : 'danger'} index={3} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SegmentPie title="Revenue by Product" data={revenueByProduct.slice(0, 6)} height={300} />
-
-        {/* Commitment vs Actual (Phase 2 placeholder) */}
+      <section className="space-y-4">
+        <SectionHeader title="Customer Profile" />
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Commitment vs Actual</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-center h-[250px] text-muted-foreground">
-              <div className="text-center">
-                <p className="text-sm">Detailed commitment tracking available in Phase 2</p>
-                <Badge variant="outline" className="mt-2">Coming Soon</Badge>
+          <CardContent className="p-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+              <div>
+                <p className="text-sm text-muted-foreground">Customer</p>
+                <p className="text-lg font-bold">{customer.name}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Segment</p>
+                <Badge variant="outline" className="capitalize mt-1">{customer.segment}</Badge>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Industry</p>
+                <p className="font-medium">{customer.industry}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Tier</p>
+                <Badge className="capitalize mt-1">{customer.tier}</Badge>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Relationship Since</p>
+                <p className="font-medium">{customer.relationshipSince}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Products</p>
+                <p className="font-medium">{customer.products.length} active</p>
               </div>
             </div>
           </CardContent>
         </Card>
-      </div>
+      </section>
 
-      {/* Cross-Product Detail */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Cross-Product Revenue Map</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Group</TableHead>
-                <TableHead className="text-right">Volume</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead className="text-right">Cost of Funds</TableHead>
-                <TableHead className="text-right">Net Income</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {customerProducts.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <Link href={`/dashboard/product-manager?product=${p.id}`} className="font-medium text-primary hover:underline">
-                      {p.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell><Badge variant="outline" className="capitalize">{p.group.replace('-', ' ')}</Badge></TableCell>
-                  <TableCell className="text-right">{formatCurrency(p.volume, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(p.revenue, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(p.costOfFunds, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(p.netIncome, true)}</TableCell>
-                  <TableCell className="text-right">{p.rate > 0 ? formatPercent(p.rate) : '-'}</TableCell>
+      <section className="space-y-4">
+        <SectionHeader title="Financial Summary" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive status="good" index={0} />
+          <KPICard title="Total Cost" value={formatCurrency(customer.totalCost, true)} index={1} />
+          <KPICard title="Net Income" value={formatCurrency(customer.netIncome, true)} change="+8.5%" trend="up" trendPositive status="good" index={2} />
+          <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive gauge={{ value: customer.raroc, max: 30, thresholds: [10, 15] }} status={customer.raroc >= 15 ? 'good' : customer.raroc >= 10 ? 'warning' : 'danger'} index={3} />
+        </div>
+      </section>
+
+      {/* Charts — 3/5 pie + 2/5 placeholder */}
+      <section className="space-y-4">
+        <SectionHeader title="Revenue Composition" />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-3">
+            <SegmentPie title="Revenue by Product" data={revenueByProduct.slice(0, 6)} height={300} />
+          </div>
+          <div className="lg:col-span-2">
+            <Card className="h-full">
+              <CardHeader>
+                <CardTitle className="text-base">Commitment vs Actual</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-center h-[250px] text-muted-foreground">
+                  <div className="text-center">
+                    <p className="text-sm">Detailed commitment tracking available in Phase 2</p>
+                    <Badge variant="outline" className="mt-2">Coming Soon</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionHeader title="Cross-Product Detail" description="Complete product-level breakdown" />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Cross-Product Revenue Map</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Group</TableHead>
+                  <TableHead className="text-right">Volume</TableHead>
+                  <TableHead className="text-right">Revenue</TableHead>
+                  <TableHead className="text-right">Cost of Funds</TableHead>
+                  <TableHead className="text-right">Net Income</TableHead>
+                  <TableHead className="text-right">Rate</TableHead>
                 </TableRow>
-              ))}
-              <TableRow className="font-bold">
-                <TableCell colSpan={3}>Total</TableCell>
-                <TableCell className="text-right">{formatCurrency(customer.totalRevenue, true)}</TableCell>
-                <TableCell className="text-right">{formatCurrency(customer.totalCost, true)}</TableCell>
-                <TableCell className="text-right">{formatCurrency(customer.netIncome, true)}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {customerProducts.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>
+                      <Link href={`/dashboard/product-manager?product=${p.id}`} className="font-medium text-primary hover:underline">
+                        {p.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell><Badge variant="outline" className="capitalize">{p.group.replace('-', ' ')}</Badge></TableCell>
+                    <TableCell className="text-right">{formatCurrency(p.volume, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(p.revenue, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(p.costOfFunds, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(p.netIncome, true)}</TableCell>
+                    <TableCell className="text-right">{p.rate > 0 ? formatPercent(p.rate) : '-'}</TableCell>
+                  </TableRow>
+                ))}
+                <TableRow className="font-bold">
+                  <TableCell colSpan={3}>Total</TableCell>
+                  <TableCell className="text-right">{formatCurrency(customer.totalRevenue, true)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(customer.totalCost, true)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(customer.netIncome, true)}</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </section>
     </div>
   );
 }

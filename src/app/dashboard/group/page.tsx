@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
+import { SectionHeader } from '@/components/layout/section-header';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { RevenueChart } from '@/components/charts/revenue-chart';
@@ -53,7 +54,7 @@ function GroupDashboardContent() {
   const groupNim = kpis.revenue > 0 ? Math.round(((kpis.revenue - kpis.costOfFunds) / (kpis.revenue * 8)) * 100 * 100) / 100 : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Product Group Dashboard</h2>
         <p className="text-muted-foreground">{group.name} — Group Performance (Layer 2)</p>
@@ -67,70 +68,84 @@ function GroupDashboardContent() {
         </TabsList>
       </Tabs>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive status="good" index={0} />
-        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive status="good" index={1} />
-        <KPICard title="RAROC" value={formatPercent(groupRaroc)} gauge={{ value: groupRaroc, max: 30, thresholds: [10, 15] }} status={groupRaroc >= 15 ? 'good' : groupRaroc >= 10 ? 'warning' : 'danger'} index={2} />
-        <KPICard title="NIM" value={formatPercent(groupNim)} gauge={{ value: groupNim, max: 6, thresholds: [2, 3] }} status={groupNim >= 3 ? 'good' : groupNim >= 2 ? 'warning' : 'danger'} index={3} />
-        <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" index={4} />
-        <KPICard title="Customers" value={String(kpis.customerCount)} index={5} />
-      </div>
+      <section className="space-y-4">
+        <SectionHeader title="Key Metrics" />
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive status="good" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive status="good" index={1} />
+          <KPICard title="RAROC" value={formatPercent(groupRaroc)} gauge={{ value: groupRaroc, max: 30, thresholds: [10, 15] }} status={groupRaroc >= 15 ? 'good' : groupRaroc >= 10 ? 'warning' : 'danger'} index={2} />
+          <KPICard title="NIM" value={formatPercent(groupNim)} gauge={{ value: groupNim, max: 6, thresholds: [2, 3] }} status={groupNim >= 3 ? 'good' : groupNim >= 2 ? 'warning' : 'danger'} index={3} />
+          <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" index={4} />
+          <KPICard title="Customers" value={String(kpis.customerCount)} index={5} />
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <RevenueChart title="Product-wise Revenue & Net Income" data={productChartData} />
-        <TrendChart
-          title="Group Monthly Trend"
-          data={monthlyAgg}
-          lines={[
-            { key: 'revenue', name: 'Revenue', color: '#2563a0' },
-            { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
-            { key: 'costOfFunds', name: 'Cost of Funds', color: '#b44554' },
-          ]}
-          yAxisLabel="₹ Millions"
-        />
-      </div>
+      {/* Charts — 3/5 + 2/5 split */}
+      <section className="space-y-4">
+        <SectionHeader title="Revenue & Trends" />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-3">
+            <RevenueChart title="Product-wise Revenue & Net Income" data={productChartData} />
+          </div>
+          <div className="lg:col-span-2">
+            <TrendChart
+              title="Group Monthly Trend"
+              data={monthlyAgg}
+              lines={[
+                { key: 'revenue', name: 'Revenue', color: '#2563a0' },
+                { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
+                { key: 'costOfFunds', name: 'Cost of Funds', color: '#b44554' },
+              ]}
+              yAxisLabel="₹ Millions"
+            />
+          </div>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Individual Product Performance</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead className="text-right">Cost of Funds</TableHead>
-                <TableHead className="text-right">Net Income</TableHead>
-                <TableHead className="text-right">Volume</TableHead>
-                <TableHead className="text-right">Yield</TableHead>
-                <TableHead className="text-right">RAROC</TableHead>
-                <TableHead className="text-right">Customers</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.map((prod) => (
-                <TableRow key={prod.productId}>
-                  <TableCell>
-                    <Link href={`/dashboard/product-manager?product=${prod.productId}`} className="font-medium text-primary hover:underline">
-                      {prod.productName}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-right">{formatCurrency(prod.revenue, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(prod.costOfFunds, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(prod.netIncome, true)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(prod.volume, true)}</TableCell>
-                  <TableCell className="text-right">{formatPercent(prod.yield)}</TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant={prod.raroc >= 15 ? 'default' : 'secondary'}>{formatPercent(prod.raroc)}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">{prod.customerCount}</TableCell>
+      <section className="space-y-4">
+        <SectionHeader title="Product Breakdown" description="Individual product performance within group" />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Individual Product Performance</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead className="text-right">Revenue</TableHead>
+                  <TableHead className="text-right">Cost of Funds</TableHead>
+                  <TableHead className="text-right">Net Income</TableHead>
+                  <TableHead className="text-right">Volume</TableHead>
+                  <TableHead className="text-right">Yield</TableHead>
+                  <TableHead className="text-right">RAROC</TableHead>
+                  <TableHead className="text-right">Customers</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {products.map((prod) => (
+                  <TableRow key={prod.productId}>
+                    <TableCell>
+                      <Link href={`/dashboard/product-manager?product=${prod.productId}`} className="font-medium text-primary hover:underline">
+                        {prod.productName}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency(prod.revenue, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(prod.costOfFunds, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(prod.netIncome, true)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(prod.volume, true)}</TableCell>
+                    <TableCell className="text-right">{formatPercent(prod.yield)}</TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant={prod.raroc >= 15 ? 'default' : 'secondary'}>{formatPercent(prod.raroc)}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">{prod.customerCount}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </section>
     </div>
   );
 }
