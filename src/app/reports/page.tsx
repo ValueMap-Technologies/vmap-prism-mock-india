@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { FileText, Download, FileSpreadsheet } from 'lucide-react';
+import { usePrint } from '@/hooks/use-print';
 import { toast } from 'sonner';
 
 const REPORTS = [
@@ -18,8 +19,15 @@ const REPORTS = [
 ];
 
 export default function ReportsPage() {
+  const { handlePrint } = usePrint();
+
   const handleExport = (reportName: string, format: string) => {
-    toast.info(`${format} export for "${reportName}" will be available in Phase 2`);
+    if (format === 'PDF') {
+      toast.info(`Printing current view — select "Save as PDF" in the print dialog`, { duration: 4000 });
+      handlePrint();
+    } else {
+      toast.info(`${format} export for "${reportName}" will be available in Phase 2`);
+    }
   };
 
   return (

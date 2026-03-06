@@ -126,3 +126,134 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ── Print / Board-Ready Export ── */
+
+/* Screen-only: hide print elements */
+.print-header,
+.print-chart-img {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm 15mm;
+  }
+
+  /* Force light colors and exact rendering */
+  :root {
+    color-scheme: light !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body, body.printing {
+    background: white !important;
+    color: #1a1a2e !important;
+  }
+
+  /* Hide chrome: sidebar, topbar, toasts, alert panel */
+  body.printing aside,
+  body.printing header,
+  body.printing [data-sonner-toaster],
+  .print-hide {
+    display: none !important;
+  }
+
+  /* Main content: full width, no overflow clipping */
+  body.printing .flex.h-screen {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.printing .flex-1.flex.flex-col {
+    display: block !important;
+    overflow: visible !important;
+  }
+  body.printing main {
+    overflow: visible !important;
+    padding: 0 8mm !important;
+    background: white !important;
+  }
+
+  /* Canvas → image swap */
+  canvas {
+    display: none !important;
+  }
+  .print-chart-img {
+    display: block !important;
+    max-width: 100% !important;
+  }
+
+  /* Print header — board-ready branding */
+  .print-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 0 10px 0;
+    border-bottom: 2px solid #1a1a2e;
+    margin-bottom: 20px;
+  }
+  .print-title {
+    font-size: 16pt;
+    font-weight: 700;
+    color: #1a1a2e;
+    line-height: 1.2;
+  }
+  .print-subtitle {
+    font-size: 8pt;
+    color: #666;
+    margin-top: 2px;
+  }
+  .print-meta {
+    text-align: right;
+  }
+  .print-confidential {
+    font-size: 8pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #b44554;
+  }
+  .print-date {
+    font-size: 8pt;
+    color: #666;
+    margin-top: 2px;
+  }
+
+  /* Cards: clean, bordered, white */
+  [data-slot="card"] {
+    border: 1px solid #ddd !important;
+    box-shadow: none !important;
+    background: white !important;
+    break-inside: avoid;
+  }
+
+  /* Page break control */
+  section {
+    break-inside: avoid;
+  }
+
+  /* Tables: clean borders */
+  table {
+    border-collapse: collapse;
+  }
+  th {
+    border-bottom: 2px solid #ccc !important;
+  }
+  td {
+    border-bottom: 1px solid #eee !important;
+  }
+
+  /* Insight banner: clean for print */
+  .animate-in {
+    animation: none !important;
+  }
+
+  /* KPI card animations: none in print */
+  [style*="animation-delay"] {
+    animation: none !important;
+  }
+}
