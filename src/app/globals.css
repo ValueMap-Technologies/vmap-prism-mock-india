@@ -163,28 +163,40 @@
   }
 
   /* Main content: full width, no overflow clipping */
-  body.printing .flex.h-screen {
-    display: block !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
+  body.printing .flex.h-screen,
   body.printing .flex-1.flex.flex-col {
     display: block !important;
+    width: 100% !important;
+    height: auto !important;
     overflow: visible !important;
   }
   body.printing main {
     overflow: visible !important;
-    padding: 0 8mm !important;
+    padding: 4mm 0 !important;
     background: white !important;
+    width: 100% !important;
   }
 
-  /* Canvas → image swap */
+  /* Ensure grids lay out properly */
+  body.printing .grid {
+    break-inside: avoid;
+  }
+
+  /* Canvas → image swap: hide canvases, show pre-rendered images */
   canvas {
-    display: none !important;
+    visibility: hidden !important;
+    position: absolute !important;
   }
   .print-chart-img {
     display: block !important;
     max-width: 100% !important;
+    page-break-inside: avoid;
+  }
+
+  /* Preserve ECharts container sizing */
+  [_echarts_instance_] {
+    overflow: visible !important;
+    position: relative !important;
   }
 
   /* Print header — board-ready branding */
