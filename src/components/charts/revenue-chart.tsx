@@ -1,6 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CHART_COLORS } from '@/lib/chart-theme';
+import { useChartTheme } from '@/hooks/use-chart-theme';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 
@@ -11,14 +13,16 @@ interface RevenueChartProps {
 }
 
 export function RevenueChart({ title, data, height = 350 }: RevenueChartProps) {
+  const t = useChartTheme();
+
   const option: EChartsOption = {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: 'rgba(255,255,255,0.95)',
-      borderColor: '#e5e7eb',
+      backgroundColor: t.tooltip.backgroundColor,
+      borderColor: t.tooltip.borderColor,
       borderWidth: 1,
-      textStyle: { color: '#374151', fontSize: 13 },
+      textStyle: t.tooltip.textStyle,
       formatter: (params: unknown) => {
         const items = params as Array<{ seriesName: string; value: number; color: string }>;
         let html = `<div style="font-weight:600;margin-bottom:6px">${items[0] && 'axisValue' in (items[0] as Record<string, unknown>) ? (items[0] as Record<string, unknown>).axisValue : ''}</div>`;
@@ -35,7 +39,7 @@ export function RevenueChart({ title, data, height = 350 }: RevenueChartProps) {
     legend: {
       bottom: 0,
       itemGap: 24,
-      textStyle: { color: '#6b7280', fontSize: 12 },
+      textStyle: { color: t.legend.color, fontSize: 12 },
       itemWidth: 12,
       itemHeight: 12,
     },
@@ -49,16 +53,16 @@ export function RevenueChart({ title, data, height = 350 }: RevenueChartProps) {
     xAxis: {
       type: 'category',
       data: data.map((d) => d.name),
-      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLine: { lineStyle: { color: t.axisLine.color } },
       axisTick: { show: false },
-      axisLabel: { color: '#6b7280', fontSize: 12 },
+      axisLabel: { color: t.axisLabel.color, fontSize: 12 },
     },
     yAxis: {
       type: 'value',
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' } },
-      axisLabel: { color: '#9ca3af', fontSize: 11, formatter: '₹{value}M' },
+      splitLine: { lineStyle: { color: t.splitLine.color, type: t.splitLine.type } },
+      axisLabel: { color: t.axisLabel.color, fontSize: 11, formatter: '₹{value}M' },
     },
     series: [
       {
@@ -71,13 +75,13 @@ export function RevenueChart({ title, data, height = 350 }: RevenueChartProps) {
             type: 'linear',
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: '#3b82f6' },
-              { offset: 1, color: '#60a5fa' },
+              { offset: 0, color: CHART_COLORS.revenue.base },
+              { offset: 1, color: CHART_COLORS.revenue.light },
             ],
           },
         },
         emphasis: {
-          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(59,130,246,0.3)' },
+          itemStyle: { shadowBlur: 10, shadowColor: `${CHART_COLORS.revenue.base}4d` },
         },
         data: data.map((d) => d.revenue),
       },
@@ -91,13 +95,13 @@ export function RevenueChart({ title, data, height = 350 }: RevenueChartProps) {
             type: 'linear',
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: '#10b981' },
-              { offset: 1, color: '#34d399' },
+              { offset: 0, color: CHART_COLORS.netIncome.base },
+              { offset: 1, color: CHART_COLORS.netIncome.light },
             ],
           },
         },
         emphasis: {
-          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(16,185,129,0.3)' },
+          itemStyle: { shadowBlur: 10, shadowColor: `${CHART_COLORS.netIncome.base}4d` },
         },
         data: data.map((d) => d.netIncome),
       },

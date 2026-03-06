@@ -1,6 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CHART_COLORS } from '@/lib/chart-theme';
+import { useChartTheme } from '@/hooks/use-chart-theme';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 
@@ -19,26 +21,27 @@ interface TrendChartProps {
   yAxisLabel?: string;
 }
 
-const GRADIENT_MAP: Record<string, [string, string]> = {
-  'hsl(215, 70%, 55%)': ['#3b82f6', '#93c5fd'],
-  'hsl(150, 60%, 45%)': ['#10b981', '#6ee7b7'],
-  'hsl(0, 65%, 55%)':   ['#ef4444', '#fca5a5'],
-  'hsl(35, 85%, 55%)':  ['#f59e0b', '#fcd34d'],
+const COLOR_KEY_MAP: Record<string, [string, string]> = {
+  revenue:     [CHART_COLORS.revenue.base, CHART_COLORS.revenue.light],
+  netIncome:   [CHART_COLORS.netIncome.base, CHART_COLORS.netIncome.light],
+  costOfFunds: [CHART_COLORS.costOfFunds.base, CHART_COLORS.costOfFunds.light],
 };
 
 export function TrendChart({ title, data, lines, height = 350, yAxisLabel }: TrendChartProps) {
+  const t = useChartTheme();
+
   const option: EChartsOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(255,255,255,0.95)',
-      borderColor: '#e5e7eb',
+      backgroundColor: t.tooltip.backgroundColor,
+      borderColor: t.tooltip.borderColor,
       borderWidth: 1,
-      textStyle: { color: '#374151', fontSize: 13 },
+      textStyle: t.tooltip.textStyle,
     },
     legend: {
       bottom: 0,
       itemGap: 24,
-      textStyle: { color: '#6b7280', fontSize: 12 },
+      textStyle: { color: t.legend.color, fontSize: 12 },
       itemWidth: 16,
       itemHeight: 3,
     },
@@ -52,22 +55,22 @@ export function TrendChart({ title, data, lines, height = 350, yAxisLabel }: Tre
     xAxis: {
       type: 'category',
       data: data.map((d) => d.month),
-      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLine: { lineStyle: { color: t.axisLine.color } },
       axisTick: { show: false },
-      axisLabel: { color: '#6b7280', fontSize: 11 },
+      axisLabel: { color: t.axisLabel.color, fontSize: 11 },
       boundaryGap: false,
     },
     yAxis: {
       type: 'value',
       name: yAxisLabel,
-      nameTextStyle: { color: '#9ca3af', fontSize: 11, padding: [0, 0, 8, 0] },
+      nameTextStyle: { color: t.axisLabel.color, fontSize: 11, padding: [0, 0, 8, 0] },
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' } },
-      axisLabel: { color: '#9ca3af', fontSize: 11 },
+      splitLine: { lineStyle: { color: t.splitLine.color, type: t.splitLine.type } },
+      axisLabel: { color: t.axisLabel.color, fontSize: 11 },
     },
     series: lines.map((line) => {
-      const [startColor, endColor] = GRADIENT_MAP[line.color] || [line.color, line.color];
+      const [startColor, endColor] = COLOR_KEY_MAP[line.key] || [line.color, line.color];
       return {
         name: line.name,
         type: 'line' as const,
@@ -79,7 +82,7 @@ export function TrendChart({ title, data, lines, height = 350, yAxisLabel }: Tre
         itemStyle: { color: startColor },
         emphasis: {
           focus: 'series' as const,
-          itemStyle: { borderWidth: 2, borderColor: '#fff', shadowBlur: 8, shadowColor: `${startColor}66` },
+          itemStyle: { borderWidth: 2, borderColor: t.pieBorderColor, shadowBlur: 8, shadowColor: `${startColor}66` },
         },
         areaStyle: {
           color: {

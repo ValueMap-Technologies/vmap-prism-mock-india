@@ -3,6 +3,8 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CHART_COLORS } from '@/lib/chart-theme';
+import { useChartTheme } from '@/hooks/use-chart-theme';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 
@@ -17,14 +19,19 @@ interface KPICardProps {
 }
 
 export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle, sparklineData }: KPICardProps) {
+  const chartTheme = useChartTheme();
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
   const trendColor = trend === 'flat'
     ? 'text-muted-foreground'
     : trendPositive
-      ? 'text-emerald-600'
-      : 'text-red-500';
+      ? 'text-teal-600 dark:text-teal-400'
+      : 'text-rose-600 dark:text-rose-400';
 
-  const sparklineColor = trend === 'flat' ? '#9ca3af' : trendPositive ? '#10b981' : '#ef4444';
+  const sparklineColor = trend === 'flat'
+    ? CHART_COLORS.neutral.base
+    : trendPositive
+      ? CHART_COLORS.positive.base
+      : CHART_COLORS.negative.base;
 
   const sparklineOption: EChartsOption | null = sparklineData ? {
     grid: { top: 0, left: 0, right: 0, bottom: 0 },

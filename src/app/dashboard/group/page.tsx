@@ -81,9 +81,9 @@ function GroupDashboardContent() {
           title="Group Monthly Trend"
           data={monthlyAgg}
           lines={[
-            { key: 'revenue', name: 'Revenue', color: 'hsl(215, 70%, 55%)' },
-            { key: 'netIncome', name: 'Net Income', color: 'hsl(150, 60%, 45%)' },
-            { key: 'costOfFunds', name: 'Cost of Funds', color: 'hsl(0, 65%, 55%)' },
+            { key: 'revenue', name: 'Revenue', color: '#2563a0' },
+            { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
+            { key: 'costOfFunds', name: 'Cost of Funds', color: '#b44554' },
           ]}
           yAxisLabel="₹ Millions"
         />

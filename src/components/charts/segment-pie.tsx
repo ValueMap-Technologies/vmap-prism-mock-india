@@ -1,10 +1,10 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SERIES_PALETTE } from '@/lib/chart-theme';
+import { useChartTheme } from '@/hooks/use-chart-theme';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
-
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
 
 interface SegmentPieProps {
   title: string;
@@ -13,26 +13,28 @@ interface SegmentPieProps {
 }
 
 export function SegmentPie({ title, data, height = 350 }: SegmentPieProps) {
+  const t = useChartTheme();
+
   const option: EChartsOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(255,255,255,0.95)',
-      borderColor: '#e5e7eb',
+      backgroundColor: t.tooltip.backgroundColor,
+      borderColor: t.tooltip.borderColor,
       borderWidth: 1,
-      textStyle: { color: '#374151', fontSize: 13 },
+      textStyle: t.tooltip.textStyle,
       formatter: (params: unknown) => {
         const p = params as { name: string; value: number; percent: number; color: string };
         return `<div style="display:flex;align-items:center;gap:8px">
           <span style="width:10px;height:10px;border-radius:50%;background:${p.color};display:inline-block"></span>
           <span>${p.name}</span>
         </div>
-        <div style="margin-top:4px;font-weight:600;font-size:15px">₹${p.value.toFixed(1)}M <span style="color:#9ca3af;font-weight:400;font-size:12px">(${p.percent.toFixed(1)}%)</span></div>`;
+        <div style="margin-top:4px;font-weight:600;font-size:15px">₹${p.value.toFixed(1)}M <span style="color:${t.axisLabel.color};font-weight:400;font-size:12px">(${p.percent.toFixed(1)}%)</span></div>`;
       },
     },
     legend: {
       bottom: 0,
       itemGap: 16,
-      textStyle: { color: '#6b7280', fontSize: 12 },
+      textStyle: { color: t.legend.color, fontSize: 12 },
       itemWidth: 12,
       itemHeight: 12,
     },
@@ -44,20 +46,20 @@ export function SegmentPie({ title, data, height = 350 }: SegmentPieProps) {
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 6,
-          borderColor: '#fff',
+          borderColor: t.pieBorderColor,
           borderWidth: 3,
         },
         label: {
           show: true,
           formatter: '{b}\n{d}%',
           fontSize: 11,
-          color: '#6b7280',
+          color: t.axisLabel.color,
           lineHeight: 16,
         },
         labelLine: {
           length: 12,
           length2: 8,
-          lineStyle: { color: '#d1d5db' },
+          lineStyle: { color: t.axisLine.color },
         },
         emphasis: {
           scale: true,
@@ -75,7 +77,7 @@ export function SegmentPie({ title, data, height = 350 }: SegmentPieProps) {
         data: data.map((d, i) => ({
           name: d.name,
           value: d.value,
-          itemStyle: { color: COLORS[i % COLORS.length] },
+          itemStyle: { color: SERIES_PALETTE[i % SERIES_PALETTE.length] },
         })),
       },
     ],

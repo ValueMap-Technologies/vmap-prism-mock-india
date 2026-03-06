@@ -85,8 +85,8 @@ function SegmentDashboardContent() {
         title={`${segment.name} — Monthly Trend`}
         data={segment.monthlyData}
         lines={[
-          { key: 'revenue', name: 'Revenue', color: 'hsl(215, 70%, 55%)' },
-          { key: 'netIncome', name: 'Net Income', color: 'hsl(150, 60%, 45%)' },
+          { key: 'revenue', name: 'Revenue', color: '#2563a0' },
+          { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
         ]}
         yAxisLabel="₹ Millions"
       />

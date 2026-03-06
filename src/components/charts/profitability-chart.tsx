@@ -1,6 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { WATERFALL_COLORS } from '@/lib/chart-theme';
+import { useChartTheme } from '@/hooks/use-chart-theme';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 
@@ -15,37 +17,35 @@ interface ProfitabilityChartProps {
 }
 
 export function ProfitabilityWaterfall({ title, revenue, costOfFunds, operatingCost, riskCost, netIncome, height = 350 }: ProfitabilityChartProps) {
-  // Waterfall: use stacked bars with transparent base
+  const t = useChartTheme();
+
   const categories = ['Revenue', 'Cost of Funds', 'Operating Cost', 'Risk Cost', 'Net Income'];
   const runningTotal = [
-    0,                                          // Revenue starts at 0
-    revenue - costOfFunds,                      // after CoF deduction, base for next
-    revenue - costOfFunds - operatingCost,       // after OpCost
-    revenue - costOfFunds - operatingCost - riskCost, // after RiskCost = netIncome
-    0,                                          // Net Income starts at 0
+    0,
+    revenue - costOfFunds,
+    revenue - costOfFunds - operatingCost,
+    revenue - costOfFunds - operatingCost - riskCost,
+    0,
   ];
 
-  // Transparent base (invisible portion)
   const baseData = [0, runningTotal[1], runningTotal[2], runningTotal[3], 0];
-  // Visible bar portion
   const barData = [revenue, costOfFunds, operatingCost, riskCost, netIncome];
-  const colors = ['#3b82f6', '#ef4444', '#f97316', '#eab308', '#10b981'];
   const gradientColors = [
-    ['#3b82f6', '#60a5fa'],
-    ['#ef4444', '#f87171'],
-    ['#f97316', '#fb923c'],
-    ['#eab308', '#facc15'],
-    ['#10b981', '#34d399'],
+    WATERFALL_COLORS.revenue,
+    WATERFALL_COLORS.costOfFunds,
+    WATERFALL_COLORS.opCost,
+    WATERFALL_COLORS.riskCost,
+    WATERFALL_COLORS.netIncome,
   ];
 
   const option: EChartsOption = {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: 'rgba(255,255,255,0.95)',
-      borderColor: '#e5e7eb',
+      backgroundColor: t.tooltip.backgroundColor,
+      borderColor: t.tooltip.borderColor,
       borderWidth: 1,
-      textStyle: { color: '#374151', fontSize: 13 },
+      textStyle: t.tooltip.textStyle,
       formatter: (params: unknown) => {
         const items = params as Array<{ seriesIndex: number; axisValue: string; value: number }>;
         const visibleItem = items.find((i) => i.seriesIndex === 1);
@@ -53,7 +53,7 @@ export function ProfitabilityWaterfall({ title, revenue, costOfFunds, operatingC
         const idx = categories.indexOf(visibleItem.axisValue);
         const isDeduction = idx >= 1 && idx <= 3;
         return `<div style="font-weight:600;margin-bottom:4px">${visibleItem.axisValue}</div>
-          <div style="font-size:15px;font-weight:600;color:${colors[idx]}">
+          <div style="font-size:15px;font-weight:600;color:${gradientColors[idx][0]}">
             ${isDeduction ? '-' : ''}₹${visibleItem.value.toFixed(1)}M
           </div>`;
       },
@@ -68,16 +68,16 @@ export function ProfitabilityWaterfall({ title, revenue, costOfFunds, operatingC
     xAxis: {
       type: 'category',
       data: categories,
-      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLine: { lineStyle: { color: t.axisLine.color } },
       axisTick: { show: false },
-      axisLabel: { color: '#6b7280', fontSize: 11 },
+      axisLabel: { color: t.axisLabel.color, fontSize: 11 },
     },
     yAxis: {
       type: 'value',
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' } },
-      axisLabel: { color: '#9ca3af', fontSize: 11, formatter: '₹{value}M' },
+      splitLine: { lineStyle: { color: t.splitLine.color, type: t.splitLine.type } },
+      axisLabel: { color: t.axisLabel.color, fontSize: 11, formatter: '₹{value}M' },
     },
     series: [
       {
@@ -108,7 +108,7 @@ export function ProfitabilityWaterfall({ title, revenue, costOfFunds, operatingC
           },
           fontSize: 11,
           fontWeight: 600,
-          color: '#374151',
+          color: t.labelColor,
         },
         data: barData.map((val, i) => ({
           value: val,
