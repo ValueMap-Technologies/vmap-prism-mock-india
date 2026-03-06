@@ -6,6 +6,7 @@ import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { SectionHeader } from '@/components/layout/section-header';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
+import { RadarChart } from '@/components/charts/radar-chart';
 import { SEGMENTS, getSegment } from '@/data/segments';
 import { getCustomersBySegment } from '@/data/customers';
 import { PRODUCT_PERFORMANCE } from '@/data/product-performance';
@@ -83,16 +84,37 @@ function SegmentDashboardContent() {
       </section>
 
       <section className="space-y-4">
-        <SectionHeader title="Trend" description="Monthly revenue & income" />
-        <TrendChart
-          title={`${segment.name} — Monthly Trend`}
-          data={segment.monthlyData}
-          lines={[
-            { key: 'revenue', name: 'Revenue', color: '#2563a0' },
-            { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
-          ]}
-          yAxisLabel="₹ Millions"
-        />
+        <SectionHeader title="Trend & Comparison" description="Monthly performance and segment positioning" />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-3">
+            <TrendChart
+              title={`${segment.name} — Monthly Trend`}
+              data={segment.monthlyData}
+              lines={[
+                { key: 'revenue', name: 'Revenue', color: '#2563a0' },
+                { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
+              ]}
+              yAxisLabel="₹ Millions"
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <RadarChart
+              title="Segment Comparison"
+              indicators={[
+                { name: 'Revenue', max: 2000 },
+                { name: 'RAROC', max: 35 },
+                { name: 'NIM', max: 6 },
+                { name: 'ROE', max: 30 },
+                { name: 'Customers', max: 20 },
+              ]}
+              series={SEGMENTS.map((s) => ({
+                name: s.name.replace(' Banking', ''),
+                values: [s.revenue, s.raroc, s.nim, s.roe, s.customerCount],
+              }))}
+              height={350}
+            />
+          </div>
+        </div>
       </section>
 
       <section className="space-y-4">

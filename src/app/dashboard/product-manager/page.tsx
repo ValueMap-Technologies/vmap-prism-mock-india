@@ -7,6 +7,7 @@ import { SectionHeader } from '@/components/layout/section-header';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { ProfitabilityWaterfall } from '@/components/charts/profitability-chart';
+import { SankeyChart } from '@/components/charts/sankey-chart';
 import { PRODUCTS, getProduct } from '@/data/products';
 import { getProductPerformance, PRODUCT_PERFORMANCE } from '@/data/product-performance';
 import { CUSTOMERS } from '@/data/customers';
@@ -90,6 +91,19 @@ function ProductManagerContent() {
             />
           </div>
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionHeader title="Revenue Flow" description="How revenue converts to net income" />
+        <SankeyChart
+          title={`${product.name} — Revenue Flow`}
+          revenue={perf.revenue}
+          costOfFunds={perf.costOfFunds}
+          operatingCost={perf.operatingCost}
+          riskCost={perf.riskCost}
+          netIncome={perf.netIncome}
+          height={280}
+        />
       </section>
 
       <section className="space-y-4">

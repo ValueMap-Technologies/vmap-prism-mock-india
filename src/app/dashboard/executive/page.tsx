@@ -4,8 +4,14 @@ import { KPICard } from '@/components/charts/kpi-card';
 import { RevenueChart } from '@/components/charts/revenue-chart';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { SegmentPie } from '@/components/charts/segment-pie';
+import { SankeyChart } from '@/components/charts/sankey-chart';
+import { TreemapChart } from '@/components/charts/treemap-chart';
+import { HeatmapChart } from '@/components/charts/heatmap-chart';
+import { RadarChart } from '@/components/charts/radar-chart';
 import { SectionHeader } from '@/components/layout/section-header';
 import { SEGMENTS, getTotalKPIs, getEnterpriseMonthlyData } from '@/data/segments';
+import { PRODUCT_GROUPS } from '@/data/products';
+import { getGroupAggregatedKPIs } from '@/data/product-performance';
 import { getTopCustomersByProfitability } from '@/data/customers';
 import { formatCurrency, formatPercent } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,6 +37,39 @@ export default function ExecutiveDashboard() {
     { name: 'Other Income', value: Math.round(kpis.revenue * 0.08) },
   ];
 
+  // Treemap data: product groups with individual products as children
+  const treemapData = PRODUCT_GROUPS.map((group) => {
+    const groupKpis = getGroupAggregatedKPIs(group.id);
+    return {
+      name: group.name,
+      value: Math.round(groupKpis.revenue),
+    };
+  });
+
+  // Heatmap: Segments (y) × Metrics (x)
+  const heatmapMetrics = ['RAROC', 'NIM', 'ROA', 'ROE'];
+  const heatmapSegments = SEGMENTS.map((s) => s.name.replace(' Banking', ''));
+  const heatmapData: [number, number, number][] = [];
+  SEGMENTS.forEach((seg, yi) => {
+    heatmapData.push([0, yi, seg.raroc]);
+    heatmapData.push([1, yi, seg.nim]);
+    heatmapData.push([2, yi, seg.roa]);
+    heatmapData.push([3, yi, seg.roe]);
+  });
+
+  // Radar: compare all segments
+  const radarIndicators = [
+    { name: 'Revenue', max: 2000 },
+    { name: 'RAROC', max: 35 },
+    { name: 'NIM', max: 6 },
+    { name: 'ROE', max: 30 },
+    { name: 'Customers', max: 20 },
+  ];
+  const radarSeries = SEGMENTS.map((seg) => ({
+    name: seg.name.replace(' Banking', ''),
+    values: [seg.revenue, seg.raroc, seg.nim, seg.roe, seg.customerCount],
+  }));
+
   return (
     <div className="space-y-8">
       <div>
@@ -51,7 +90,7 @@ export default function ExecutiveDashboard() {
         </div>
       </section>
 
-      {/* Revenue Analysis — 2/3 + 1/3 split */}
+      {/* Revenue Analysis */}
       <section className="space-y-4">
         <SectionHeader title="Revenue Analysis" />
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
@@ -64,7 +103,27 @@ export default function ExecutiveDashboard() {
         </div>
       </section>
 
-      {/* Profitability Trend — full width */}
+      {/* Revenue Flow + Portfolio Composition */}
+      <section className="space-y-4">
+        <SectionHeader title="Revenue Flow & Portfolio" description="Where the money goes and where it comes from" />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-3">
+            <SankeyChart
+              title="Revenue Flow (Sankey)"
+              revenue={kpis.revenue}
+              costOfFunds={kpis.costOfFunds}
+              operatingCost={kpis.operatingCost}
+              riskCost={kpis.riskCost}
+              netIncome={kpis.netIncome}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <TreemapChart title="Portfolio Composition by Revenue" data={treemapData} />
+          </div>
+        </div>
+      </section>
+
+      {/* Profitability Trend */}
       <section className="space-y-4">
         <SectionHeader title="Profitability Trend" description="12-month rolling view" />
         <TrendChart
@@ -79,7 +138,25 @@ export default function ExecutiveDashboard() {
         />
       </section>
 
-      {/* Tables — Segment + Top Customers */}
+      {/* Heatmap + Radar */}
+      <section className="space-y-4">
+        <SectionHeader title="Segment Comparison" description="Multi-dimensional profitability analysis" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <HeatmapChart
+            title="Segment × Metric Profitability"
+            xLabels={heatmapMetrics}
+            yLabels={heatmapSegments}
+            data={heatmapData}
+          />
+          <RadarChart
+            title="Segment Profile Comparison"
+            indicators={radarIndicators}
+            series={radarSeries}
+          />
+        </div>
+      </section>
+
+      {/* Tables */}
       <section className="space-y-4">
         <SectionHeader title="Drill-Down" description="Segment performance & top relationships" />
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
