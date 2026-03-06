@@ -3,6 +3,8 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import ReactECharts from 'echarts-for-react';
+import type { EChartsOption } from 'echarts';
 
 interface KPICardProps {
   title: string;
@@ -11,9 +13,10 @@ interface KPICardProps {
   trend?: 'up' | 'down' | 'flat';
   trendPositive?: boolean;
   subtitle?: string;
+  sparklineData?: number[];
 }
 
-export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle }: KPICardProps) {
+export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle, sparklineData }: KPICardProps) {
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
   const trendColor = trend === 'flat'
     ? 'text-muted-foreground'
@@ -21,11 +24,37 @@ export function KPICard({ title, value, change, trend = 'flat', trendPositive = 
       ? 'text-emerald-600'
       : 'text-red-500';
 
+  const sparklineColor = trend === 'flat' ? '#9ca3af' : trendPositive ? '#10b981' : '#ef4444';
+
+  const sparklineOption: EChartsOption | null = sparklineData ? {
+    grid: { top: 0, left: 0, right: 0, bottom: 0 },
+    xAxis: { type: 'category', show: false, boundaryGap: false },
+    yAxis: { type: 'value', show: false, min: Math.min(...sparklineData) * 0.95 },
+    series: [{
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      lineStyle: { width: 1.5, color: sparklineColor },
+      areaStyle: {
+        color: {
+          type: 'linear',
+          x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: `${sparklineColor}30` },
+            { offset: 1, color: `${sparklineColor}05` },
+          ],
+        },
+      },
+      data: sparklineData,
+    }],
+    animationDuration: 600,
+  } : null;
+
   return (
-    <Card>
-      <CardContent className="p-6">
+    <Card className="overflow-hidden">
+      <CardContent className="p-6 pb-3">
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <p className="text-2xl font-bold mt-1">{value}</p>
+        <p className="text-2xl font-bold mt-1 tabular-nums">{value}</p>
         {(change || subtitle) && (
           <div className="flex items-center gap-1.5 mt-2">
             {change && (
@@ -38,6 +67,11 @@ export function KPICard({ title, value, change, trend = 'flat', trendPositive = 
           </div>
         )}
       </CardContent>
+      {sparklineOption && (
+        <div className="px-2 -mb-1">
+          <ReactECharts option={sparklineOption} style={{ height: 40 }} notMerge lazyUpdate />
+        </div>
+      )}
     </Card>
   );
 }
