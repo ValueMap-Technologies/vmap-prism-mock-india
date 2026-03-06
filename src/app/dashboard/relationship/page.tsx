@@ -1,0 +1,183 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { KPICard } from '@/components/charts/kpi-card';
+import { SegmentPie } from '@/components/charts/segment-pie';
+import { CUSTOMERS, getCustomer } from '@/data/customers';
+import { getProduct } from '@/data/products';
+import { getProductPerformance } from '@/data/product-performance';
+import { formatCurrency, formatPercent } from '@/lib/formatters';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
+
+function RelationshipContent() {
+  const searchParams = useSearchParams();
+  const customerParam = searchParams.get('customer') || CUSTOMERS[0].id;
+  const [selectedCustomer, setSelectedCustomer] = useState(customerParam);
+
+  const customer = getCustomer(selectedCustomer) || CUSTOMERS[0];
+
+  // Build product details for this customer
+  const customerProducts = customer.products.map((pid) => {
+    const product = getProduct(pid);
+    const perf = getProductPerformance(pid);
+    if (!product || !perf) return null;
+    // Simulate customer-specific numbers as fraction of total
+    const fraction = customer.totalRevenue / (perf.revenue || 1);
+    return {
+      id: pid,
+      name: product.name,
+      group: product.group,
+      revenue: Math.round(perf.revenue * fraction * 10) / 10,
+      costOfFunds: Math.round(perf.costOfFunds * fraction * 10) / 10,
+      netIncome: Math.round(perf.netIncome * fraction * 10) / 10,
+      rate: product.averageRate,
+      volume: Math.round(perf.volume * fraction * 10) / 10,
+    };
+  }).filter(Boolean) as Array<{
+    id: string; name: string; group: string; revenue: number;
+    costOfFunds: number; netIncome: number; rate: number; volume: number;
+  }>;
+
+  const revenueByProduct = customerProducts.map((p) => ({
+    name: p.name.length > 12 ? p.name.substring(0, 12) + '...' : p.name,
+    value: p.revenue,
+  }));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Relationship Dashboard</h2>
+          <p className="text-muted-foreground">Customer-level cross-product analysis</p>
+        </div>
+        <Select value={selectedCustomer} onValueChange={setSelectedCustomer}>
+          <SelectTrigger className="w-72">
+            <SelectValue placeholder="Select customer" />
+          </SelectTrigger>
+          <SelectContent>
+            {CUSTOMERS.map((c) => (
+              <SelectItem key={c.id} value={c.id}>{c.name} ({c.segment})</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Customer Summary */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+            <div>
+              <p className="text-sm text-muted-foreground">Customer</p>
+              <p className="text-lg font-bold">{customer.name}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Segment</p>
+              <Badge variant="outline" className="capitalize mt-1">{customer.segment}</Badge>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Industry</p>
+              <p className="font-medium">{customer.industry}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Tier</p>
+              <Badge className="capitalize mt-1">{customer.tier}</Badge>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Relationship Since</p>
+              <p className="font-medium">{customer.relationshipSince}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Products</p>
+              <p className="font-medium">{customer.products.length} active</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive />
+        <KPICard title="Total Cost" value={formatCurrency(customer.totalCost, true)} />
+        <KPICard title="Net Income" value={formatCurrency(customer.netIncome, true)} change="+8.5%" trend="up" trendPositive />
+        <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <SegmentPie title="Revenue by Product" data={revenueByProduct.slice(0, 6)} height={300} />
+
+        {/* Commitment vs Actual (Phase 2 placeholder) */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Commitment vs Actual</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-center h-[250px] text-muted-foreground">
+              <div className="text-center">
+                <p className="text-sm">Detailed commitment tracking available in Phase 2</p>
+                <Badge variant="outline" className="mt-2">Coming Soon</Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Cross-Product Detail */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Cross-Product Revenue Map</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Product</TableHead>
+                <TableHead>Group</TableHead>
+                <TableHead className="text-right">Volume</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Cost of Funds</TableHead>
+                <TableHead className="text-right">Net Income</TableHead>
+                <TableHead className="text-right">Rate</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {customerProducts.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <Link href={`/dashboard/product-manager?product=${p.id}`} className="font-medium text-primary hover:underline">
+                      {p.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell><Badge variant="outline" className="capitalize">{p.group.replace('-', ' ')}</Badge></TableCell>
+                  <TableCell className="text-right">{formatCurrency(p.volume, true)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(p.revenue, true)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(p.costOfFunds, true)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(p.netIncome, true)}</TableCell>
+                  <TableCell className="text-right">{p.rate > 0 ? formatPercent(p.rate) : '-'}</TableCell>
+                </TableRow>
+              ))}
+              <TableRow className="font-bold">
+                <TableCell colSpan={3}>Total</TableCell>
+                <TableCell className="text-right">{formatCurrency(customer.totalRevenue, true)}</TableCell>
+                <TableCell className="text-right">{formatCurrency(customer.totalCost, true)}</TableCell>
+                <TableCell className="text-right">{formatCurrency(customer.netIncome, true)}</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function RelationshipDashboard() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <RelationshipContent />
+    </Suspense>
+  );
+}

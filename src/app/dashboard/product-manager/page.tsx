@@ -1,0 +1,163 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { KPICard } from '@/components/charts/kpi-card';
+import { TrendChart } from '@/components/charts/trend-chart';
+import { ProfitabilityWaterfall } from '@/components/charts/profitability-chart';
+import { PRODUCTS, getProduct } from '@/data/products';
+import { getProductPerformance, PRODUCT_PERFORMANCE } from '@/data/product-performance';
+import { CUSTOMERS } from '@/data/customers';
+import { formatCurrency, formatPercent } from '@/lib/formatters';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
+
+function ProductManagerContent() {
+  const searchParams = useSearchParams();
+  const productParam = searchParams.get('product') || 'wcl';
+  const [selectedProduct, setSelectedProduct] = useState(productParam);
+
+  const product = getProduct(selectedProduct);
+  const perf = getProductPerformance(selectedProduct);
+
+  if (!product || !perf) {
+    return <div>Product not found</div>;
+  }
+
+  // Find customers who use this product
+  const productCustomers = CUSTOMERS.filter((c) => c.products.includes(selectedProduct))
+    .sort((a, b) => b.totalRevenue - a.totalRevenue);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Product Dashboard</h2>
+          <p className="text-muted-foreground">{product.name} — Deep Dive (Layer 1)</p>
+        </div>
+        <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+          <SelectTrigger className="w-64">
+            <SelectValue placeholder="Select product" />
+          </SelectTrigger>
+          <SelectContent>
+            {PRODUCTS.map((p) => (
+              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive />
+        <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive />
+        <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" />
+        <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive />
+        <KPICard title="RAROC" value={formatPercent(perf.raroc)} />
+        <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <ProfitabilityWaterfall
+          title="Profitability Waterfall"
+          revenue={perf.revenue}
+          costOfFunds={perf.costOfFunds}
+          operatingCost={perf.operatingCost}
+          riskCost={perf.riskCost}
+          netIncome={perf.netIncome}
+        />
+        <TrendChart
+          title="Revenue & Profitability Trend"
+          data={perf.monthlyData}
+          lines={[
+            { key: 'revenue', name: 'Revenue', color: 'hsl(215, 70%, 55%)' },
+            { key: 'netIncome', name: 'Net Income', color: 'hsl(150, 60%, 45%)' },
+          ]}
+          yAxisLabel="₹ Millions"
+        />
+      </div>
+
+      {/* Pricing Analysis */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Pricing Analysis</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div>
+              <p className="text-sm text-muted-foreground">Average Rate</p>
+              <p className="text-xl font-bold">{formatPercent(product.averageRate)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Benchmark Rate</p>
+              <p className="text-xl font-bold">{formatPercent(product.benchmarkRate)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Spread vs Benchmark</p>
+              <p className="text-xl font-bold">
+                <Badge variant={product.averageRate >= product.benchmarkRate ? 'default' : 'destructive'}>
+                  {((product.averageRate - product.benchmarkRate) * 100).toFixed(0)} bps
+                </Badge>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Segments Served</p>
+              <div className="flex gap-1 mt-1 flex-wrap">
+                {product.segments.map((s) => (
+                  <Badge key={s} variant="outline" className="capitalize">{s}</Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Customer Distribution */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Customers Using {product.name}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Customer</TableHead>
+                <TableHead>Segment</TableHead>
+                <TableHead>Tier</TableHead>
+                <TableHead className="text-right">Total Revenue</TableHead>
+                <TableHead className="text-right">Net Income</TableHead>
+                <TableHead className="text-right">RAROC</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {productCustomers.slice(0, 15).map((cust) => (
+                <TableRow key={cust.id}>
+                  <TableCell>
+                    <Link href={`/dashboard/relationship?customer=${cust.id}`} className="font-medium text-primary hover:underline">
+                      {cust.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell><Badge variant="outline" className="capitalize">{cust.segment}</Badge></TableCell>
+                  <TableCell><Badge variant="outline" className="capitalize">{cust.tier}</Badge></TableCell>
+                  <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
+                  <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function ProductManagerDashboard() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ProductManagerContent />
+    </Suspense>
+  );
+}
