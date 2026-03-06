@@ -68,10 +68,10 @@ function GroupDashboardContent() {
       </Tabs>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive index={0} />
-        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive index={1} />
-        <KPICard title="RAROC" value={formatPercent(groupRaroc)} index={2} />
-        <KPICard title="NIM" value={formatPercent(groupNim)} index={3} />
+        <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive status="good" index={0} />
+        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive status="good" index={1} />
+        <KPICard title="RAROC" value={formatPercent(groupRaroc)} gauge={{ value: groupRaroc, max: 30, thresholds: [10, 15] }} status={groupRaroc >= 15 ? 'good' : groupRaroc >= 10 ? 'warning' : 'danger'} index={2} />
+        <KPICard title="NIM" value={formatPercent(groupNim)} gauge={{ value: groupNim, max: 6, thresholds: [2, 3] }} status={groupNim >= 3 ? 'good' : groupNim >= 2 ? 'warning' : 'danger'} index={3} />
         <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" index={4} />
         <KPICard title="Customers" value={String(kpis.customerCount)} index={5} />
       </div>

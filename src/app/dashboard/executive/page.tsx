@@ -39,12 +39,12 @@ export default function ExecutiveDashboard() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Total Revenue" value={formatCurrency(kpis.revenue, true)} change="+8.2%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.revenue)} index={0} />
-        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+12.5%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.netIncome)} index={1} />
-        <KPICard title="RAROC" value={formatPercent(kpis.raroc)} change="+1.2%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.raroc)} index={2} />
-        <KPICard title="NIM" value={formatPercent(kpis.nim)} change="-0.05%" trend="down" trendPositive={false} sparklineData={monthlyData.map((m) => m.nim)} index={3} />
-        <KPICard title="ROA" value={formatPercent(kpis.roa)} change="+0.08%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roa)} index={4} />
-        <KPICard title="ROE" value={formatPercent(kpis.roe)} change="+0.95%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roe)} index={5} />
+        <KPICard title="Total Revenue" value={formatCurrency(kpis.revenue, true)} change="+8.2%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.revenue)} status="good" index={0} />
+        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+12.5%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.netIncome)} status="good" index={1} />
+        <KPICard title="RAROC" value={formatPercent(kpis.raroc)} change="+1.2%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.raroc)} gauge={{ value: kpis.raroc, max: 30, thresholds: [10, 15] }} status={kpis.raroc >= 15 ? 'good' : kpis.raroc >= 10 ? 'warning' : 'danger'} index={2} />
+        <KPICard title="NIM" value={formatPercent(kpis.nim)} change="-0.05%" trend="down" trendPositive={false} sparklineData={monthlyData.map((m) => m.nim)} gauge={{ value: kpis.nim, max: 6, thresholds: [2, 3] }} status={kpis.nim >= 3 ? 'good' : kpis.nim >= 2 ? 'warning' : 'danger'} index={3} />
+        <KPICard title="ROA" value={formatPercent(kpis.roa)} change="+0.08%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roa)} gauge={{ value: kpis.roa, max: 3, thresholds: [0.5, 1] }} index={4} />
+        <KPICard title="ROE" value={formatPercent(kpis.roe)} change="+0.95%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roe)} gauge={{ value: kpis.roe, max: 20, thresholds: [8, 12] }} index={5} />
       </div>
 
       {/* Charts Row */}
