@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { SectionHeader } from '@/components/layout/section-header';
+import { InsightBanner } from '@/components/layout/insight-banner';
 import { KPICard } from '@/components/charts/kpi-card';
 import { SegmentPie } from '@/components/charts/segment-pie';
 import { CUSTOMERS, getCustomer } from '@/data/customers';
@@ -50,6 +51,19 @@ function RelationshipContent() {
     value: p.revenue,
   }));
 
+  // Generate relationship insights
+  const profitMargin = customer.totalRevenue > 0 ? Math.round((customer.netIncome / customer.totalRevenue) * 100) : 0;
+  const topProduct = customerProducts.length > 0 ? [...customerProducts].sort((a, b) => b.revenue - a.revenue)[0] : null;
+  const relationshipYears = 2025 - customer.relationshipSince;
+  const relInsights = [
+    `${customer.name} — ${relationshipYears}-year ${customer.tier} relationship with ${customer.products.length} active products`,
+    `Revenue ${formatCurrency(customer.totalRevenue, true)} with ${profitMargin}% profit margin; RAROC at ${formatPercent(customer.raroc)}`,
+    topProduct ? `${topProduct.name} is the largest product at ${formatCurrency(topProduct.revenue, true)} revenue` : '',
+    customer.raroc >= 15
+      ? 'Above hurdle rate — strong value relationship'
+      : 'Below 15% RAROC hurdle — explore cross-sell or repricing opportunities',
+  ].filter(Boolean);
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -68,6 +82,8 @@ function RelationshipContent() {
           </SelectContent>
         </Select>
       </div>
+
+      <InsightBanner insights={relInsights} />
 
       {/* Customer Summary */}
       <section className="space-y-4">
@@ -107,10 +123,10 @@ function RelationshipContent() {
       <section className="space-y-4">
         <SectionHeader title="Financial Summary" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive status="good" index={0} />
+          <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(customer.totalRevenue * 1.1 * 10) / 10, true)} targetLabel="Target" index={0} />
           <KPICard title="Total Cost" value={formatCurrency(customer.totalCost, true)} status="warning" index={1} />
           <KPICard title="Net Income" value={formatCurrency(customer.netIncome, true)} change="+8.5%" trend="up" trendPositive status="good" index={2} />
-          <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive gauge={{ value: customer.raroc, max: 30, thresholds: [10, 15] }} status={customer.raroc >= 15 ? 'good' : customer.raroc >= 10 ? 'warning' : 'danger'} index={3} />
+          <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive gauge={{ value: customer.raroc, max: 30, thresholds: [10, 15] }} status={customer.raroc >= 15 ? 'good' : customer.raroc >= 10 ? 'warning' : 'danger'} target="15.00%" targetLabel="Hurdle" index={3} />
         </div>
       </section>
 

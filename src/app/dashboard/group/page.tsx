@@ -4,6 +4,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { SectionHeader } from '@/components/layout/section-header';
+import { InsightBanner } from '@/components/layout/insight-banner';
+import { MetricCell } from '@/components/ui/metric-cell';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { RevenueChart } from '@/components/charts/revenue-chart';
@@ -12,7 +14,6 @@ import { getProductGroupPerformance, getGroupAggregatedKPIs } from '@/data/produ
 import { formatCurrency, formatPercent, formatCount } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProductGroupType } from '@/types';
 import Link from 'next/link';
@@ -53,6 +54,17 @@ function GroupDashboardContent() {
   const groupRaroc = kpis.revenue > 0 ? Math.round((kpis.netIncome / (kpis.revenue * 3.5)) * 100 * 100) / 100 : 0;
   const groupNim = kpis.revenue > 0 ? Math.round(((kpis.revenue - kpis.costOfFunds) / (kpis.revenue * 8)) * 100 * 100) / 100 : 0;
 
+  // Generate group insights
+  const topProduct = [...products].sort((a, b) => b.revenue - a.revenue)[0];
+  const bestRarocProduct = [...products].sort((a, b) => b.raroc - a.raroc)[0];
+  const costRatio = kpis.revenue > 0 ? Math.round((kpis.costOfFunds / kpis.revenue) * 100) : 0;
+  const groupInsights = [
+    `${group.name} generating ${formatCurrency(kpis.revenue, true)} revenue across ${products.length} products`,
+    topProduct ? `${topProduct.productName} is the largest contributor at ${formatCurrency(topProduct.revenue, true)} revenue` : '',
+    bestRarocProduct ? `${bestRarocProduct.productName} delivers best risk-adjusted returns (RAROC ${formatPercent(bestRarocProduct.raroc)})` : '',
+    `Cost of funds at ${costRatio}% of revenue; group NIM at ${formatPercent(groupNim)}`,
+  ].filter(Boolean);
+
   return (
     <div className="space-y-8">
       <div>
@@ -68,13 +80,15 @@ function GroupDashboardContent() {
         </TabsList>
       </Tabs>
 
+      <InsightBanner insights={groupInsights} />
+
       <section className="space-y-4">
         <SectionHeader title="Key Metrics" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive status="good" index={0} />
-          <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive status="good" index={1} />
-          <KPICard title="RAROC" value={formatPercent(groupRaroc)} gauge={{ value: groupRaroc, max: 30, thresholds: [10, 15] }} status={groupRaroc >= 15 ? 'good' : groupRaroc >= 10 ? 'warning' : 'danger'} index={2} />
-          <KPICard title="NIM" value={formatPercent(groupNim)} gauge={{ value: groupNim, max: 6, thresholds: [2, 3] }} status={groupNim >= 3 ? 'good' : groupNim >= 2 ? 'warning' : 'danger'} index={3} />
+          <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(kpis.revenue * 1.08), true)} targetLabel="Budget" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(kpis.netIncome * 1.05), true)} targetLabel="Budget" index={1} />
+          <KPICard title="RAROC" value={formatPercent(groupRaroc)} gauge={{ value: groupRaroc, max: 30, thresholds: [10, 15] }} status={groupRaroc >= 15 ? 'good' : groupRaroc >= 10 ? 'warning' : 'danger'} target="15.00%" index={2} />
+          <KPICard title="NIM" value={formatPercent(groupNim)} gauge={{ value: groupNim, max: 6, thresholds: [2, 3] }} status={groupNim >= 3 ? 'good' : groupNim >= 2 ? 'warning' : 'danger'} target="3.50%" index={3} />
           <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" status="good" index={4} />
           <KPICard title="Customers" value={formatCount(kpis.customerCount)} status="good" index={5} />
         </div>
@@ -134,9 +148,11 @@ function GroupDashboardContent() {
                     <TableCell className="text-right">{formatCurrency(prod.costOfFunds, true)}</TableCell>
                     <TableCell className="text-right">{formatCurrency(prod.netIncome, true)}</TableCell>
                     <TableCell className="text-right">{formatCurrency(prod.volume, true)}</TableCell>
-                    <TableCell className="text-right">{formatPercent(prod.yield)}</TableCell>
                     <TableCell className="text-right">
-                      <Badge variant={prod.raroc >= 15 ? 'default' : 'secondary'}>{formatPercent(prod.raroc)}</Badge>
+                      <MetricCell value={prod.yield} formatted={formatPercent(prod.yield)} thresholds={[6, 9]} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <MetricCell value={prod.raroc} formatted={formatPercent(prod.raroc)} thresholds={[10, 15]} />
                     </TableCell>
                     <TableCell className="text-right">{prod.customerCount}</TableCell>
                   </TableRow>

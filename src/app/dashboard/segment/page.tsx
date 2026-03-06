@@ -4,6 +4,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { SectionHeader } from '@/components/layout/section-header';
+import { InsightBanner } from '@/components/layout/insight-banner';
+import { MetricCell } from '@/components/ui/metric-cell';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { RadarChart } from '@/components/charts/radar-chart';
@@ -54,6 +56,19 @@ function SegmentDashboardContent() {
   }, [] as Array<{ industry: string; revenue: number; customers: number }>)
     .sort((a, b) => b.revenue - a.revenue);
 
+  // Generate segment insights
+  const topIndustry = industryBreakdown[0];
+  const topCust = topCustomers[0];
+  const revenueShare = Math.round((segment.revenue / SEGMENTS.reduce((a, s) => a + s.revenue, 0)) * 100);
+  const segInsights = [
+    `${segment.name} contributes ${revenueShare}% of enterprise revenue at ${formatCurrency(segment.revenue, true)}`,
+    segment.raroc >= 15
+      ? `RAROC at ${formatPercent(segment.raroc)} — above hurdle rate`
+      : `RAROC at ${formatPercent(segment.raroc)} — below 15% hurdle rate, review pricing`,
+    topIndustry ? `${topIndustry.industry} is the top industry with ${formatCurrency(topIndustry.revenue, true)} revenue across ${topIndustry.customers} customers` : '',
+    topCust ? `${topCust.name} leads with ${formatCurrency(topCust.netIncome, true)} net income (RAROC ${formatPercent(topCust.raroc)})` : '',
+  ].filter(Boolean);
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -71,13 +86,15 @@ function SegmentDashboardContent() {
         </TabsList>
       </Tabs>
 
+      <InsightBanner insights={segInsights} />
+
       <section className="space-y-4">
         <SectionHeader title="Key Metrics" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <KPICard title="Revenue" value={formatCurrency(segment.revenue, true)} change="+7.5%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { revenue: number }) => m.revenue)} status="good" index={0} />
-          <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { netIncome: number }) => m.netIncome)} status="good" index={1} />
-          <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive gauge={{ value: segment.raroc, max: 30, thresholds: [10, 15] }} status={segment.raroc >= 15 ? 'good' : segment.raroc >= 10 ? 'warning' : 'danger'} index={2} />
-          <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} gauge={{ value: segment.nim, max: 6, thresholds: [2, 3] }} status={segment.nim >= 3 ? 'good' : segment.nim >= 2 ? 'warning' : 'danger'} index={3} />
+          <KPICard title="Revenue" value={formatCurrency(segment.revenue, true)} change="+7.5%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { revenue: number }) => m.revenue)} status="good" target={formatCurrency(Math.round(segment.revenue * 1.1), true)} targetLabel="Budget" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { netIncome: number }) => m.netIncome)} status="good" target={formatCurrency(Math.round(segment.netIncome * 1.05), true)} targetLabel="Budget" index={1} />
+          <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive gauge={{ value: segment.raroc, max: 30, thresholds: [10, 15] }} status={segment.raroc >= 15 ? 'good' : segment.raroc >= 10 ? 'warning' : 'danger'} target="15.00%" index={2} />
+          <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} gauge={{ value: segment.nim, max: 6, thresholds: [2, 3] }} status={segment.nim >= 3 ? 'good' : segment.nim >= 2 ? 'warning' : 'danger'} target="3.50%" index={3} />
           <KPICard title="Customers" value={formatCount(segment.customerCount)} subtitle="active" status="good" index={4} />
           <KPICard title="Products" value={formatCount(segment.productCount)} subtitle="active" status="good" index={5} />
         </div>
@@ -211,7 +228,9 @@ function SegmentDashboardContent() {
                     </TableCell>
                     <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
                     <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
-                    <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+                    <TableCell className="text-right">
+                      <MetricCell value={cust.raroc} formatted={formatPercent(cust.raroc)} thresholds={[10, 15]} />
+                    </TableCell>
                     <TableCell className="text-right">{cust.products.length}</TableCell>
                   </TableRow>
                 ))}

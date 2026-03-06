@@ -9,6 +9,8 @@ import { TreemapChart } from '@/components/charts/treemap-chart';
 import { HeatmapChart } from '@/components/charts/heatmap-chart';
 import { RadarChart } from '@/components/charts/radar-chart';
 import { SectionHeader } from '@/components/layout/section-header';
+import { InsightBanner } from '@/components/layout/insight-banner';
+import { MetricCell } from '@/components/ui/metric-cell';
 import { SEGMENTS, getTotalKPIs, getEnterpriseMonthlyData } from '@/data/segments';
 import { PRODUCT_GROUPS } from '@/data/products';
 import { getGroupAggregatedKPIs } from '@/data/product-performance';
@@ -70,6 +72,18 @@ export default function ExecutiveDashboard() {
     values: [seg.revenue, seg.raroc, seg.nim, seg.roe, seg.customerCount],
   }));
 
+  // Generate executive insights
+  const topSegment = [...SEGMENTS].sort((a, b) => b.revenue - a.revenue)[0];
+  const bestRarocSegment = [...SEGMENTS].sort((a, b) => b.raroc - a.raroc)[0];
+  const topCust = topCustomers[0];
+  const costRatio = Math.round((kpis.costOfFunds / kpis.revenue) * 100);
+  const insights = [
+    `Revenue up 8.2% YoY to ${formatCurrency(kpis.revenue, true)}, driven by ${topSegment.name} (${formatCurrency(topSegment.revenue, true)})`,
+    `${bestRarocSegment.name.replace(' Banking', '')} leads RAROC at ${formatPercent(bestRarocSegment.raroc)} — strongest risk-adjusted returns`,
+    `NIM under mild pressure at ${formatPercent(kpis.nim)} (-5 bps); cost of funds at ${costRatio}% of revenue`,
+    `Top relationship ${topCust.name} contributing ${formatCurrency(topCust.netIncome, true)} net income`,
+  ];
+
   return (
     <div className="space-y-8">
       <div>
@@ -77,16 +91,18 @@ export default function ExecutiveDashboard() {
         <p className="text-muted-foreground">Enterprise-wide performance overview — FY 2024-25</p>
       </div>
 
+      <InsightBanner insights={insights} />
+
       {/* KPI Cards */}
       <section className="space-y-4">
         <SectionHeader title="Key Metrics" description="Year-to-date performance indicators" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <KPICard title="Total Revenue" value={formatCurrency(kpis.revenue, true)} change="+8.2%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.revenue)} status="good" index={0} />
-          <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+12.5%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.netIncome)} status="good" index={1} />
-          <KPICard title="RAROC" value={formatPercent(kpis.raroc)} change="+1.2%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.raroc)} gauge={{ value: kpis.raroc, max: 30, thresholds: [10, 15] }} status={kpis.raroc >= 15 ? 'good' : kpis.raroc >= 10 ? 'warning' : 'danger'} index={2} />
-          <KPICard title="NIM" value={formatPercent(kpis.nim)} change="-0.05%" trend="down" trendPositive={false} sparklineData={monthlyData.map((m) => m.nim)} gauge={{ value: kpis.nim, max: 6, thresholds: [2, 3] }} status={kpis.nim >= 3 ? 'good' : kpis.nim >= 2 ? 'warning' : 'danger'} index={3} />
-          <KPICard title="ROA" value={formatPercent(kpis.roa)} change="+0.08%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roa)} gauge={{ value: kpis.roa, max: 3, thresholds: [0.5, 1] }} status={kpis.roa >= 1 ? 'good' : kpis.roa >= 0.5 ? 'warning' : 'danger'} index={4} />
-          <KPICard title="ROE" value={formatPercent(kpis.roe)} change="+0.95%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roe)} gauge={{ value: kpis.roe, max: 20, thresholds: [8, 12] }} status={kpis.roe >= 12 ? 'good' : kpis.roe >= 8 ? 'warning' : 'danger'} index={5} />
+          <KPICard title="Total Revenue" value={formatCurrency(kpis.revenue, true)} change="+8.2%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.revenue)} status="good" target="₹2.8B" targetLabel="Budget" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+12.5%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.netIncome)} status="good" target="₹580.0M" targetLabel="Budget" index={1} />
+          <KPICard title="RAROC" value={formatPercent(kpis.raroc)} change="+1.2%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.raroc)} gauge={{ value: kpis.raroc, max: 30, thresholds: [10, 15] }} status={kpis.raroc >= 15 ? 'good' : kpis.raroc >= 10 ? 'warning' : 'danger'} target="15.00%" index={2} />
+          <KPICard title="NIM" value={formatPercent(kpis.nim)} change="-0.05%" trend="down" trendPositive={false} sparklineData={monthlyData.map((m) => m.nim)} gauge={{ value: kpis.nim, max: 6, thresholds: [2, 3] }} status={kpis.nim >= 3 ? 'good' : kpis.nim >= 2 ? 'warning' : 'danger'} target="3.50%" index={3} />
+          <KPICard title="ROA" value={formatPercent(kpis.roa)} change="+0.08%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roa)} gauge={{ value: kpis.roa, max: 3, thresholds: [0.5, 1] }} status={kpis.roa >= 1 ? 'good' : kpis.roa >= 0.5 ? 'warning' : 'danger'} target="1.50%" index={4} />
+          <KPICard title="ROE" value={formatPercent(kpis.roe)} change="+0.95%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roe)} gauge={{ value: kpis.roe, max: 20, thresholds: [8, 12] }} status={kpis.roe >= 12 ? 'good' : kpis.roe >= 8 ? 'warning' : 'danger'} target="14.00%" index={5} />
         </div>
       </section>
 
@@ -186,9 +202,11 @@ export default function ExecutiveDashboard() {
                       <TableCell className="text-right">{formatCurrency(seg.revenue, true)}</TableCell>
                       <TableCell className="text-right">{formatCurrency(seg.netIncome, true)}</TableCell>
                       <TableCell className="text-right">
-                        <Badge variant={seg.raroc >= 15 ? 'default' : 'secondary'}>{formatPercent(seg.raroc)}</Badge>
+                        <MetricCell value={seg.raroc} formatted={formatPercent(seg.raroc)} thresholds={[10, 15]} />
                       </TableCell>
-                      <TableCell className="text-right">{formatPercent(seg.nim)}</TableCell>
+                      <TableCell className="text-right">
+                        <MetricCell value={seg.nim} formatted={formatPercent(seg.nim)} thresholds={[2, 3]} />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -222,7 +240,9 @@ export default function ExecutiveDashboard() {
                         <Badge variant="outline" className="capitalize">{cust.segment}</Badge>
                       </TableCell>
                       <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
-                      <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+                      <TableCell className="text-right">
+                        <MetricCell value={cust.raroc} formatted={formatPercent(cust.raroc)} thresholds={[10, 15]} />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

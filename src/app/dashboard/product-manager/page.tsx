@@ -4,6 +4,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { SectionHeader } from '@/components/layout/section-header';
+import { InsightBanner } from '@/components/layout/insight-banner';
+import { MetricCell } from '@/components/ui/metric-cell';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { ProfitabilityWaterfall } from '@/components/charts/profitability-chart';
@@ -34,6 +36,18 @@ function ProductManagerContent() {
   const productCustomers = CUSTOMERS.filter((c) => c.products.includes(selectedProduct))
     .sort((a, b) => b.totalRevenue - a.totalRevenue);
 
+  // Generate product insights
+  const spreadBps = Math.round((product.averageRate - product.benchmarkRate) * 100);
+  const costOfFundsRatio = Math.round((perf.costOfFunds / perf.revenue) * 100);
+  const prodInsights = [
+    `${product.name} generating ${formatCurrency(perf.revenue, true)} revenue with ${formatPercent(perf.yield)} yield`,
+    spreadBps >= 0
+      ? `Priced ${spreadBps} bps above benchmark — healthy spread positioning`
+      : `Priced ${Math.abs(spreadBps)} bps below benchmark — review pricing strategy`,
+    `Cost of funds at ${costOfFundsRatio}% of revenue; RAROC at ${formatPercent(perf.raroc)}`,
+    `${productCustomers.length} customers using this product across ${product.segments.length} segments`,
+  ];
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -53,15 +67,17 @@ function ProductManagerContent() {
         </Select>
       </div>
 
+      <InsightBanner insights={prodInsights} />
+
       <section className="space-y-4">
         <SectionHeader title="Key Metrics" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive status="good" index={0} />
-          <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive status="good" index={1} />
+          <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(perf.revenue * 1.06), true)} targetLabel="Budget" index={0} />
+          <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(perf.netIncome * 1.05), true)} targetLabel="Budget" index={1} />
           <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" status="good" index={2} />
-          <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} status={perf.yield >= 9 ? 'good' : perf.yield >= 6 ? 'warning' : 'danger'} index={3} />
-          <KPICard title="RAROC" value={formatPercent(perf.raroc)} gauge={{ value: perf.raroc, max: 30, thresholds: [10, 15] }} status={perf.raroc >= 15 ? 'good' : perf.raroc >= 10 ? 'warning' : 'danger'} index={4} />
-          <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} gauge={{ value: product.utilizationRate, max: 100, thresholds: [50, 75] }} status={product.utilizationRate >= 75 ? 'good' : product.utilizationRate >= 50 ? 'warning' : 'danger'} index={5} />
+          <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} status={perf.yield >= 9 ? 'good' : perf.yield >= 6 ? 'warning' : 'danger'} target={formatPercent(product.benchmarkRate)} targetLabel="Benchmark" index={3} />
+          <KPICard title="RAROC" value={formatPercent(perf.raroc)} gauge={{ value: perf.raroc, max: 30, thresholds: [10, 15] }} status={perf.raroc >= 15 ? 'good' : perf.raroc >= 10 ? 'warning' : 'danger'} target="15.00%" targetLabel="Hurdle" index={4} />
+          <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} gauge={{ value: product.utilizationRate, max: 100, thresholds: [50, 75] }} status={product.utilizationRate >= 75 ? 'good' : product.utilizationRate >= 50 ? 'warning' : 'danger'} target="75.00%" index={5} />
         </div>
       </section>
 
@@ -173,7 +189,9 @@ function ProductManagerContent() {
                     <TableCell><Badge variant="outline" className="capitalize">{cust.tier}</Badge></TableCell>
                     <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
                     <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
-                    <TableCell className="text-right">{formatPercent(cust.raroc)}</TableCell>
+                    <TableCell className="text-right">
+                      <MetricCell value={cust.raroc} formatted={formatPercent(cust.raroc)} thresholds={[10, 15]} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

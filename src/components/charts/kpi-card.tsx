@@ -28,6 +28,10 @@ interface KPICardProps {
   gauge?: GaugeProps;
   /** Threshold status override for the card accent border */
   status?: 'good' | 'warning' | 'danger';
+  /** Target/benchmark display (e.g. "₹2.8B", "15.0%") */
+  target?: string;
+  /** Label for target (default: "Target") */
+  targetLabel?: string;
   index?: number;
 }
 
@@ -85,7 +89,7 @@ const STATUS_BORDER: Record<string, string> = {
   danger: 'border-l-4 border-l-rose-500/60 dark:border-l-rose-400/50',
 };
 
-export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle, sparklineData, gauge, status, index = 0 }: KPICardProps) {
+export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle, sparklineData, gauge, status, target, targetLabel = 'Target', index = 0 }: KPICardProps) {
   const animatedValue = useAnimatedValue(value);
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
   const trendColor = trend === 'flat'
@@ -147,6 +151,11 @@ export function KPICard({ title, value, change, trend = 'flat', trendPositive = 
                 )}
                 {subtitle && <span className="text-xs text-muted-foreground ml-1">{subtitle}</span>}
               </div>
+            )}
+            {target && (
+              <p className="text-[11px] text-muted-foreground/70 mt-1 tabular-nums">
+                {targetLabel}: <span className="font-medium text-muted-foreground">{target}</span>
+              </p>
             )}
           </div>
           {gauge && <GaugeRing {...gauge} />}
