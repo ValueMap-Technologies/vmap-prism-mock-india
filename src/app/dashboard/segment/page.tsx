@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { KPICard } from '@/components/charts/kpi-card';
 import { RevenueChart } from '@/components/charts/revenue-chart';
 import { TrendChart } from '@/components/charts/trend-chart';
@@ -72,12 +73,12 @@ function SegmentDashboardContent() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Revenue" value={formatCurrency(segment.revenue, true)} change="+7.5%" trend="up" trendPositive />
-        <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive />
-        <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive />
-        <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} />
-        <KPICard title="Customers" value={String(segment.customerCount)} subtitle="active" />
-        <KPICard title="Products" value={String(segment.productCount)} subtitle="active" />
+        <KPICard title="Revenue" value={formatCurrency(segment.revenue, true)} change="+7.5%" trend="up" trendPositive index={0} />
+        <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive index={1} />
+        <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive index={2} />
+        <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} index={3} />
+        <KPICard title="Customers" value={String(segment.customerCount)} subtitle="active" index={4} />
+        <KPICard title="Products" value={String(segment.productCount)} subtitle="active" index={5} />
       </div>
 
       {/* Trend Chart */}
@@ -197,7 +198,7 @@ function SegmentDashboardContent() {
 
 export default function SegmentDashboard() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <SegmentDashboardContent />
     </Suspense>
   );

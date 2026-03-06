@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { RevenueChart } from '@/components/charts/revenue-chart';
@@ -67,12 +68,12 @@ function GroupDashboardContent() {
       </Tabs>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive />
-        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive />
-        <KPICard title="RAROC" value={formatPercent(groupRaroc)} />
-        <KPICard title="NIM" value={formatPercent(groupNim)} />
-        <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" />
-        <KPICard title="Customers" value={String(kpis.customerCount)} />
+        <KPICard title="Group Revenue" value={formatCurrency(kpis.revenue, true)} change="+6.8%" trend="up" trendPositive index={0} />
+        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+9.4%" trend="up" trendPositive index={1} />
+        <KPICard title="RAROC" value={formatPercent(groupRaroc)} index={2} />
+        <KPICard title="NIM" value={formatPercent(groupNim)} index={3} />
+        <KPICard title="Total Volume" value={formatCurrency(kpis.volume, true)} subtitle="outstanding" index={4} />
+        <KPICard title="Customers" value={String(kpis.customerCount)} index={5} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -136,7 +137,7 @@ function GroupDashboardContent() {
 
 export default function GroupDashboard() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <GroupDashboardContent />
     </Suspense>
   );

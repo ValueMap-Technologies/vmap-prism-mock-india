@@ -39,12 +39,12 @@ export default function ExecutiveDashboard() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Total Revenue" value={formatCurrency(kpis.revenue, true)} change="+8.2%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.revenue)} />
-        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+12.5%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.netIncome)} />
-        <KPICard title="RAROC" value={formatPercent(kpis.raroc)} change="+1.2%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.raroc)} />
-        <KPICard title="NIM" value={formatPercent(kpis.nim)} change="-0.05%" trend="down" trendPositive={false} sparklineData={monthlyData.map((m) => m.nim)} />
-        <KPICard title="ROA" value={formatPercent(kpis.roa)} change="+0.08%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roa)} />
-        <KPICard title="ROE" value={formatPercent(kpis.roe)} change="+0.95%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roe)} />
+        <KPICard title="Total Revenue" value={formatCurrency(kpis.revenue, true)} change="+8.2%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.revenue)} index={0} />
+        <KPICard title="Net Income" value={formatCurrency(kpis.netIncome, true)} change="+12.5%" trend="up" trendPositive subtitle="vs last year" sparklineData={monthlyData.map((m) => m.netIncome)} index={1} />
+        <KPICard title="RAROC" value={formatPercent(kpis.raroc)} change="+1.2%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.raroc)} index={2} />
+        <KPICard title="NIM" value={formatPercent(kpis.nim)} change="-0.05%" trend="down" trendPositive={false} sparklineData={monthlyData.map((m) => m.nim)} index={3} />
+        <KPICard title="ROA" value={formatPercent(kpis.roa)} change="+0.08%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roa)} index={4} />
+        <KPICard title="ROE" value={formatPercent(kpis.roe)} change="+0.95%" trend="up" trendPositive sparklineData={monthlyData.map((m) => m.roe)} index={5} />
       </div>
 
       {/* Charts Row */}

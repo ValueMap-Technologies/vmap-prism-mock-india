@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { KPICard } from '@/components/charts/kpi-card';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { ProfitabilityWaterfall } from '@/components/charts/profitability-chart';
@@ -51,12 +52,12 @@ function ProductManagerContent() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive />
-        <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive />
-        <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" />
-        <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive />
-        <KPICard title="RAROC" value={formatPercent(perf.raroc)} />
-        <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} />
+        <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive index={0} />
+        <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive index={1} />
+        <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" index={2} />
+        <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive index={3} />
+        <KPICard title="RAROC" value={formatPercent(perf.raroc)} index={4} />
+        <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} index={5} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -156,7 +157,7 @@ function ProductManagerContent() {
 
 export default function ProductManagerDashboard() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <ProductManagerContent />
     </Suspense>
   );

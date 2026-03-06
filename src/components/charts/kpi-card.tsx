@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CHART_COLORS } from '@/lib/chart-theme';
-import { useChartTheme } from '@/hooks/use-chart-theme';
+import { useAnimatedValue } from '@/hooks/use-animated-value';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 
@@ -16,10 +16,11 @@ interface KPICardProps {
   trendPositive?: boolean;
   subtitle?: string;
   sparklineData?: number[];
+  index?: number;
 }
 
-export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle, sparklineData }: KPICardProps) {
-  const chartTheme = useChartTheme();
+export function KPICard({ title, value, change, trend = 'flat', trendPositive = true, subtitle, sparklineData, index = 0 }: KPICardProps) {
+  const animatedValue = useAnimatedValue(value);
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
   const trendColor = trend === 'flat'
     ? 'text-muted-foreground'
@@ -58,10 +59,13 @@ export function KPICard({ title, value, change, trend = 'flat', trendPositive = 
   } : null;
 
   return (
-    <Card className="overflow-hidden">
+    <Card
+      className="overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both"
+      style={{ animationDelay: `${index * 80}ms` }}
+    >
       <CardContent className="p-6 pb-3">
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <p className="text-2xl font-bold mt-1 tabular-nums">{value}</p>
+        <p className="text-2xl font-bold mt-1 tabular-nums">{animatedValue}</p>
         {(change || subtitle) && (
           <div className="flex items-center gap-1.5 mt-2">
             {change && (

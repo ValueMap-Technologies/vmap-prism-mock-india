@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
 import { KPICard } from '@/components/charts/kpi-card';
 import { SegmentPie } from '@/components/charts/segment-pie';
 import { CUSTOMERS, getCustomer } from '@/data/customers';
@@ -100,10 +101,10 @@ function RelationshipContent() {
       </Card>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive />
-        <KPICard title="Total Cost" value={formatCurrency(customer.totalCost, true)} />
-        <KPICard title="Net Income" value={formatCurrency(customer.netIncome, true)} change="+8.5%" trend="up" trendPositive />
-        <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive />
+        <KPICard title="Total Revenue" value={formatCurrency(customer.totalRevenue, true)} change="+6.2%" trend="up" trendPositive index={0} />
+        <KPICard title="Total Cost" value={formatCurrency(customer.totalCost, true)} index={1} />
+        <KPICard title="Net Income" value={formatCurrency(customer.netIncome, true)} change="+8.5%" trend="up" trendPositive index={2} />
+        <KPICard title="RAROC" value={formatPercent(customer.raroc)} change="+0.5%" trend="up" trendPositive index={3} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -176,7 +177,7 @@ function RelationshipContent() {
 
 export default function RelationshipDashboard() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <RelationshipContent />
     </Suspense>
   );
