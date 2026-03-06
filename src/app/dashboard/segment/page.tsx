@@ -10,7 +10,7 @@ import { SEGMENTS, getSegment } from '@/data/segments';
 import { getCustomersBySegment } from '@/data/customers';
 import { PRODUCT_PERFORMANCE } from '@/data/product-performance';
 import { PRODUCT_GROUPS } from '@/data/products';
-import { formatCurrency, formatPercent } from '@/lib/formatters';
+import { formatCurrency, formatPercent, formatCount } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -77,8 +77,8 @@ function SegmentDashboardContent() {
           <KPICard title="Net Income" value={formatCurrency(segment.netIncome, true)} change="+10.2%" trend="up" trendPositive sparklineData={segment.monthlyData.map((m: { netIncome: number }) => m.netIncome)} status="good" index={1} />
           <KPICard title="RAROC" value={formatPercent(segment.raroc)} change="+0.8%" trend="up" trendPositive gauge={{ value: segment.raroc, max: 30, thresholds: [10, 15] }} status={segment.raroc >= 15 ? 'good' : segment.raroc >= 10 ? 'warning' : 'danger'} index={2} />
           <KPICard title="NIM" value={formatPercent(segment.nim)} change="-0.03%" trend="down" trendPositive={false} gauge={{ value: segment.nim, max: 6, thresholds: [2, 3] }} status={segment.nim >= 3 ? 'good' : segment.nim >= 2 ? 'warning' : 'danger'} index={3} />
-          <KPICard title="Customers" value={String(segment.customerCount)} subtitle="active" index={4} />
-          <KPICard title="Products" value={String(segment.productCount)} subtitle="active" index={5} />
+          <KPICard title="Customers" value={formatCount(segment.customerCount)} subtitle="active" index={4} />
+          <KPICard title="Products" value={formatCount(segment.productCount)} subtitle="active" index={5} />
         </div>
       </section>
 
