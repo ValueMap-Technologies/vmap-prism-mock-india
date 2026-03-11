@@ -62,6 +62,9 @@ function RelationshipContent() {
     customer.raroc >= 15
       ? 'Above hurdle rate — strong value relationship'
       : 'Below 15% RAROC hurdle — explore cross-sell or repricing opportunities',
+    customer.ecosystem?.consentStatus === 'granted'
+      ? `Ecosystem wallet share: ${customer.ecosystem.walletSharePct.toFixed(0)}% — ${formatCurrency(customer.ecosystem.partnerBalance, true)} held at ${customer.ecosystem.partnerAccounts.length} partner bank(s)`
+      : '',
   ].filter(Boolean);
 
   return (
@@ -202,6 +205,179 @@ function RelationshipContent() {
           </CardContent>
         </Card>
       </section>
+
+      {/* Open Banking — Ecosystem View */}
+      {customer.ecosystem && customer.ecosystem.consentStatus === 'granted' && customer.ecosystem.partnerAccounts.length > 0 && (
+        <section className="space-y-4">
+          <SectionHeader
+            title="Ecosystem View"
+            description="Cross-bank relationship intelligence via Account Aggregation"
+          />
+
+          {/* Ecosystem KPI Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <KPICard
+              title="Internal Balance"
+              value={formatCurrency(customer.ecosystem.internalBalance, true)}
+              status="good"
+              index={0}
+            />
+            <KPICard
+              title="Partner Bank Balance"
+              value={formatCurrency(customer.ecosystem.partnerBalance, true)}
+              status="warning"
+              index={1}
+            />
+            <KPICard
+              title="Ecosystem Total"
+              value={formatCurrency(customer.ecosystem.ecosystemBalance, true)}
+              status="good"
+              index={2}
+            />
+            <KPICard
+              title="Our Wallet Share"
+              value={formatPercent(customer.ecosystem.walletSharePct)}
+              gauge={{ value: customer.ecosystem.walletSharePct, max: 100, thresholds: [30, 60] }}
+              status={customer.ecosystem.walletSharePct >= 60 ? 'good' : customer.ecosystem.walletSharePct >= 40 ? 'warning' : 'danger'}
+              index={3}
+            />
+          </div>
+
+          {/* Partner Accounts Table */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Partner Bank Accounts</CardTitle>
+                <Badge variant="outline" className="text-xs">
+                  via Account Aggregator
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Partner Bank</TableHead>
+                    <TableHead>Account Type</TableHead>
+                    <TableHead className="text-right">Current Balance</TableHead>
+                    <TableHead className="text-right">Avg Balance</TableHead>
+                    <TableHead className="text-right">Last Synced</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {customer.ecosystem.partnerAccounts.map((pa) => (
+                    <TableRow key={pa.id}>
+                      <TableCell className="font-medium">{pa.partnerBank}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="uppercase text-xs">{pa.accountType}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">{formatCurrency(pa.balance, true)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(pa.avgBalance, true)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground text-sm">{pa.lastSynced}</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="font-bold">
+                    <TableCell colSpan={2}>Total Partner Balance</TableCell>
+                    <TableCell className="text-right">{formatCurrency(customer.ecosystem.partnerBalance, true)}</TableCell>
+                    <TableCell colSpan={2} />
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Consolidation Insight — Actionable */}
+          {customer.ecosystem.consolidationOpportunity > 0 && (() => {
+            const eco = customer.ecosystem!;
+            // Find the largest partner CASA/TD account (most likely consolidation target)
+            const targetAccount = [...eco.partnerAccounts]
+              .filter(a => a.accountType === 'casa' || a.accountType === 'td')
+              .sort((a, b) => b.balance - a.balance)[0] || eco.partnerAccounts[0];
+            // Find the customer's primary lending product (term-loan > wcl > overdraft)
+            const lendingProduct = customerProducts.find(p => p.id === 'term-loan')
+              || customerProducts.find(p => p.id === 'wcl')
+              || customerProducts.find(p => p.id === 'overdraft');
+            // Calculate metrics
+            const newWalletShare = Math.round(((eco.internalBalance + eco.consolidationOpportunity) / eco.ecosystemBalance) * 100);
+            const currentSpreadBps = lendingProduct ? Math.round((lendingProduct.rate - 8.5) * 100) : 200; // assume MCLR 8.5%
+            const cofReductionBps = Math.round((eco.consolidationOpportunity / eco.internalBalance) * 30); // ~30bps per deposit ratio
+            const newSpreadBps = currentSpreadBps - cofReductionBps;
+            const currentRaroc = customer.raroc;
+            const rarocImprovement = Math.round((cofReductionBps / currentSpreadBps) * currentRaroc * 10) / 10;
+            const newRaroc = Math.round((currentRaroc + rarocImprovement) * 10) / 10;
+
+            return (
+              <Card className="border-l-4 border-l-blue-500 bg-blue-50/50 dark:bg-blue-950/20">
+                <CardContent className="p-5">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">💡</span>
+                      <p className="font-bold text-sm">Consolidation Opportunity: {formatCurrency(eco.consolidationOpportunity, true)} from {targetAccount.partnerBank} ({targetAccount.accountType.toUpperCase()})</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="rounded-lg bg-white/60 dark:bg-white/5 p-3 border">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Wallet Share Impact</p>
+                        <p className="text-lg font-bold mt-1">
+                          <span className="text-orange-600">{eco.walletSharePct.toFixed(0)}%</span>
+                          <span className="text-muted-foreground mx-2">→</span>
+                          <span className="text-green-600">{newWalletShare}%</span>
+                        </p>
+                      </div>
+                      {lendingProduct && (
+                        <div className="rounded-lg bg-white/60 dark:bg-white/5 p-3 border">
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide">Pricing Adjustment</p>
+                          <p className="text-lg font-bold mt-1">
+                            <span className="text-orange-600">MCLR+{currentSpreadBps}bps</span>
+                            <span className="text-muted-foreground mx-2">→</span>
+                            <span className="text-green-600">MCLR+{newSpreadBps}bps</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5">on {lendingProduct.name} ({formatCurrency(lendingProduct.volume, true)})</p>
+                        </div>
+                      )}
+                      <div className="rounded-lg bg-white/60 dark:bg-white/5 p-3 border">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide">RAROC Impact</p>
+                        <p className="text-lg font-bold mt-1">
+                          <span className="text-orange-600">{currentRaroc}%</span>
+                          <span className="text-muted-foreground mx-2">→</span>
+                          <span className="text-green-600">{newRaroc}%</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">CoF reduction: ~{cofReductionBps}bps</p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-green-50/80 dark:bg-green-950/20 border border-green-200 dark:border-green-800 p-3">
+                      <p className="text-xs font-bold text-green-800 dark:text-green-300 uppercase tracking-wide mb-1">Suggested RM Action</p>
+                      <p className="text-sm text-green-900 dark:text-green-200">
+                        Propose {targetAccount.accountType.toUpperCase()} transfer from {targetAccount.partnerBank} ({formatCurrency(targetAccount.balance, true)}) with matching interest rate + fee waiver on first year.
+                        {lendingProduct && <> Offer rate reduction to MCLR+{newSpreadBps}bps on {lendingProduct.name} as consolidation incentive.</>}
+                        {' '}Present as part of next quarterly pricing review.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+        </section>
+      )}
+
+      {/* Consent Status — show for revoked/pending */}
+      {customer.ecosystem && customer.ecosystem.consentStatus !== 'granted' && (
+        <section className="space-y-4">
+          <SectionHeader title="Ecosystem View" description="Cross-bank relationship intelligence" />
+          <Card className="border-dashed">
+            <CardContent className="p-6 text-center">
+              <p className="text-muted-foreground text-sm">
+                {customer.ecosystem.consentStatus === 'pending'
+                  ? '⏳ Consent pending — customer has not yet authorized account aggregation data sharing.'
+                  : '🔒 Consent revoked — customer has declined third-party data sharing. Ecosystem data unavailable.'}
+              </p>
+              <Badge variant="outline" className="mt-2 capitalize">{customer.ecosystem.consentStatus}</Badge>
+            </CardContent>
+          </Card>
+        </section>
+      )}
     </div>
   );
 }

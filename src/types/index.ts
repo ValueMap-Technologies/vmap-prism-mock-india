@@ -41,6 +41,26 @@ export interface Customer {
   totalCost: number;
   netIncome: number;
   raroc: number;
+  ecosystem?: EcosystemData;
+}
+
+export interface PartnerBankAccount {
+  id: string;
+  partnerBank: string;        // e.g., "HDFC Bank", "ICICI Bank"
+  accountType: 'casa' | 'td' | 'cc' | 'od';
+  balance: number;            // in millions (₹)
+  avgBalance: number;         // average monthly balance
+  lastSynced: string;         // ISO date string
+}
+
+export interface EcosystemData {
+  partnerAccounts: PartnerBankAccount[];
+  internalBalance: number;    // total balance at our bank (₹M)
+  partnerBalance: number;     // total balance at partner banks (₹M)
+  ecosystemBalance: number;   // combined total (₹M)
+  walletSharePct: number;     // our share percentage
+  consolidationOpportunity: number; // estimated value if consolidated (₹M)
+  consentStatus: 'granted' | 'revoked' | 'pending';
 }
 
 export interface KPIData {
