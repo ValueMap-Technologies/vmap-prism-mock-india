@@ -18,6 +18,19 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        // --- Banking semantic variants ---
+        "risk-high":
+          "bg-rose-500/15 text-rose-700 border-rose-500/25 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/20",
+        "risk-medium":
+          "bg-amber-500/15 text-amber-700 border-amber-500/25 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/20",
+        opportunity:
+          "bg-teal-500/15 text-teal-700 border-teal-500/25 dark:text-teal-400 dark:bg-teal-500/10 dark:border-teal-500/20",
+        sma:
+          "bg-orange-500/15 text-orange-700 border-orange-500/25 dark:text-orange-400 dark:bg-orange-500/10 dark:border-orange-500/20",
+        seasonal:
+          "bg-indigo-500/15 text-indigo-700 border-indigo-500/25 dark:text-indigo-400 dark:bg-indigo-500/10 dark:border-indigo-500/20",
+        pricing:
+          "bg-blue-500/15 text-blue-700 border-blue-500/25 dark:text-blue-400 dark:bg-blue-500/10 dark:border-blue-500/20",
       },
     },
     defaultVariants: {

@@ -6,11 +6,10 @@ import { ROLES } from '@/config/roles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Role } from '@/types';
-import { LayoutDashboard, PieChart, Layers, Package, Users } from 'lucide-react';
+import { Gauge, Layers, Package, Users } from 'lucide-react';
 
 const ROLE_ICONS: Record<Role, React.ComponentType<{ className?: string }>> = {
-  'executive': LayoutDashboard,
-  'segment-head': PieChart,
+  'segment-head': Gauge,
   'group-head': Layers,
   'product-manager': Package,
   'relationship-manager': Users,
@@ -30,9 +29,10 @@ export default function HomePage() {
     <div className="max-w-4xl mx-auto py-12">
       <div className="text-center mb-10">
         <h1 className="text-3xl font-bold tracking-tight">Welcome to ValueMap Prism</h1>
-        <p className="text-muted-foreground mt-2">Select your role to access your personalized dashboard</p>
+        <p className="text-muted-foreground mt-2">SME Profitability Intelligence Platform — POC</p>
+        <p className="text-sm text-muted-foreground/70 mt-1">Select your role to access your personalized dashboard</p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {ROLES.map((role) => {
           const Icon = ROLE_ICONS[role.id];
           return (
@@ -40,7 +40,7 @@ export default function HomePage() {
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-primary/10">
-                    <Icon className="h-5 w-5 text-primary" />
+                    {Icon && <Icon className="h-5 w-5 text-primary" />}
                   </div>
                   <CardTitle className="text-base">{role.label}</CardTitle>
                 </div>

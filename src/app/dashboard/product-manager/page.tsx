@@ -1,212 +1,264 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
-import { DashboardSkeleton } from '@/components/layout/dashboard-skeleton';
-import { SectionHeader } from '@/components/layout/section-header';
-import { InsightBanner } from '@/components/layout/insight-banner';
-import { MetricCell } from '@/components/ui/metric-cell';
+import { useState, useMemo } from 'react';
 import { KPICard } from '@/components/charts/kpi-card';
-import { TrendChart } from '@/components/charts/trend-chart';
-import { ProfitabilityWaterfall } from '@/components/charts/profitability-chart';
-import { SankeyChart } from '@/components/charts/sankey-chart';
-import { PRODUCTS, getProduct } from '@/data/products';
-import { getProductPerformance, PRODUCT_PERFORMANCE } from '@/data/product-performance';
+import { SectionHeader } from '@/components/layout/section-header';
 import { CUSTOMERS } from '@/data/customers';
+import { PRODUCT_PERFORMANCE } from '@/data/product-performance';
 import { formatCurrency, formatPercent } from '@/lib/formatters';
+import { CHART_COLORS, SERIES_PALETTE } from '@/lib/chart-theme';
+import { useChartTheme } from '@/hooks/use-chart-theme';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import Link from 'next/link';
+import { MetricCell } from '@/components/ui/metric-cell';
+import { ARCHETYPE_LABELS } from '@/types';
+import type { SeasonalArchetype } from '@/types';
+import ReactECharts from 'echarts-for-react';
+import type { EChartsOption } from 'echarts';
+import { ContextBar } from '@/components/layout/context-bar';
+import { InsightCaption } from '@/components/charts/insight-caption';
+import { PAGE_CONTEXT } from '@/config/context-questions';
+import { getCustomerRowStatus, getRowStatusClass } from '@/lib/row-status';
+import { getRiskBadgeVariant, getSMABadgeVariant } from '@/lib/badge-helpers';
 
-function ProductManagerContent() {
-  const searchParams = useSearchParams();
-  const productParam = searchParams.get('product') || 'wcl';
-  const [selectedProduct, setSelectedProduct] = useState(productParam);
+const ARCHETYPE_OPTIONS: { value: string; label: string }[] = [
+  { value: 'all', label: 'All Archetypes' },
+  ...Object.entries(ARCHETYPE_LABELS).map(([k, v]) => ({ value: k, label: v })),
+];
 
-  const product = getProduct(selectedProduct);
-  const perf = getProductPerformance(selectedProduct);
+const INDUSTRY_OPTIONS = (() => {
+  const industries = [...new Set(CUSTOMERS.map((c) => c.industry))].sort();
+  return [{ value: 'all', label: 'All Industries' }, ...industries.map((i) => ({ value: i, label: i }))];
+})();
 
-  if (!product || !perf) {
-    return <div>Product not found</div>;
-  }
+export default function PortfolioOverviewPage() {
+  const t = useChartTheme();
+  const [archetypeFilter, setArchetypeFilter] = useState('all');
+  const [industryFilter, setIndustryFilter] = useState('all');
 
-  // Find customers who use this product
-  const productCustomers = CUSTOMERS.filter((c) => c.products.includes(selectedProduct))
-    .sort((a, b) => b.totalRevenue - a.totalRevenue);
+  // Aggregate KPIs
+  const totalAUM = useMemo(() => PRODUCT_PERFORMANCE.reduce((s, p) => s + p.volume, 0), []);
+  const totalRevenue = useMemo(() => PRODUCT_PERFORMANCE.reduce((s, p) => s + p.revenue, 0), []);
+  const avgNIM = useMemo(() => {
+    const total = PRODUCT_PERFORMANCE.reduce((s, p) => s + p.nim * p.revenue, 0);
+    return total / totalRevenue;
+  }, [totalRevenue]);
+  const avgRAROC = useMemo(() => {
+    const total = PRODUCT_PERFORMANCE.reduce((s, p) => s + p.raroc * p.revenue, 0);
+    return total / totalRevenue;
+  }, [totalRevenue]);
 
-  // Generate product insights
-  const spreadBps = Math.round((product.averageRate - product.benchmarkRate) * 100);
-  const costOfFundsRatio = Math.round((perf.costOfFunds / perf.revenue) * 100);
-  const prodInsights = [
-    `${product.name} generating ${formatCurrency(perf.revenue, true)} revenue with ${formatPercent(perf.yield)} yield`,
-    spreadBps >= 0
-      ? `Priced ${spreadBps} bps above benchmark — healthy spread positioning`
-      : `Priced ${Math.abs(spreadBps)} bps below benchmark — review pricing strategy`,
-    `Cost of funds at ${costOfFundsRatio}% of revenue; RAROC at ${formatPercent(perf.raroc)}`,
-    `${productCustomers.length} customers using this product across ${product.segments.length} segments`,
-  ];
+  // Archetype distribution
+  const archetypeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const c of CUSTOMERS) {
+      counts[c.archetype] = (counts[c.archetype] || 0) + 1;
+    }
+    return Object.entries(ARCHETYPE_LABELS).map(([key, label]) => ({
+      name: label,
+      value: counts[key] || 0,
+    }));
+  }, []);
+
+  // Industry distribution
+  const industryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const c of CUSTOMERS) {
+      counts[c.industry] = (counts[c.industry] || 0) + 1;
+    }
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, []);
+
+  // Filtered customers
+  const filteredCustomers = useMemo(() => {
+    return CUSTOMERS.filter((c) => {
+      if (archetypeFilter !== 'all' && c.archetype !== archetypeFilter) return false;
+      if (industryFilter !== 'all' && c.industry !== industryFilter) return false;
+      return true;
+    }).sort((a, b) => b.totalRevenue - a.totalRevenue);
+  }, [archetypeFilter, industryFilter]);
+
+  const archetypePieOption: EChartsOption = {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: t.tooltip.backgroundColor,
+      borderColor: t.tooltip.borderColor,
+      textStyle: t.tooltip.textStyle,
+    },
+    legend: {
+      bottom: 0,
+      textStyle: { color: t.legend.color, fontSize: 11 },
+      itemWidth: 12,
+      itemHeight: 12,
+    },
+    series: [{
+      type: 'pie',
+      radius: ['35%', '65%'],
+      center: ['50%', '45%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderRadius: 6, borderColor: t.pieBorderColor, borderWidth: 2 },
+      label: { show: false },
+      emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
+      data: archetypeCounts.map((d, i) => ({
+        ...d,
+        itemStyle: { color: SERIES_PALETTE[i % SERIES_PALETTE.length] },
+      })),
+    }],
+  };
+
+  const industryPieOption: EChartsOption = {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: t.tooltip.backgroundColor,
+      borderColor: t.tooltip.borderColor,
+      textStyle: t.tooltip.textStyle,
+    },
+    legend: {
+      bottom: 0,
+      textStyle: { color: t.legend.color, fontSize: 11 },
+      itemWidth: 12,
+      itemHeight: 12,
+      type: 'scroll',
+    },
+    series: [{
+      type: 'pie',
+      radius: ['35%', '65%'],
+      center: ['50%', '45%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderRadius: 6, borderColor: t.pieBorderColor, borderWidth: 2 },
+      label: { show: false },
+      emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
+      data: industryCounts.map((d, i) => ({
+        ...d,
+        itemStyle: { color: SERIES_PALETTE[i % SERIES_PALETTE.length] },
+      })),
+    }],
+  };
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Product Dashboard</h2>
-          <p className="text-muted-foreground">{product.name} — Deep Dive (Layer 1)</p>
-        </div>
-        <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-          <SelectTrigger className="w-64">
-            <SelectValue placeholder="Select product" />
-          </SelectTrigger>
-          <SelectContent>
-            {PRODUCTS.map((p) => (
-              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight">Portfolio Overview</h2>
+        <p className="text-muted-foreground">SME portfolio snapshot across all products and clients</p>
       </div>
 
-      <InsightBanner insights={prodInsights} />
+      <ContextBar
+        question={PAGE_CONTEXT['/dashboard/product-manager']?.question ?? ''}
+        badges={[
+          { label: 'SME Products' },
+          { label: 'FY25-26' },
+        ]}
+      />
 
+      {/* KPIs */}
       <section className="space-y-4">
         <SectionHeader title="Key Metrics" />
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <KPICard title="Revenue" value={formatCurrency(perf.revenue, true)} change="+5.8%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(perf.revenue * 1.06), true)} targetLabel="Budget" index={0} />
-          <KPICard title="Net Income" value={formatCurrency(perf.netIncome, true)} change="+8.1%" trend="up" trendPositive status="good" target={formatCurrency(Math.round(perf.netIncome * 1.05), true)} targetLabel="Budget" index={1} />
-          <KPICard title="Volume" value={formatCurrency(perf.volume, true)} subtitle="outstanding" status="good" index={2} />
-          <KPICard title="Yield" value={formatPercent(perf.yield)} change="+15 bps" trend="up" trendPositive gauge={{ value: perf.yield, max: 16, thresholds: [6, 9] }} status={perf.yield >= 9 ? 'good' : perf.yield >= 6 ? 'warning' : 'danger'} target={formatPercent(product.benchmarkRate)} targetLabel="Benchmark" index={3} />
-          <KPICard title="RAROC" value={formatPercent(perf.raroc)} gauge={{ value: perf.raroc, max: 30, thresholds: [10, 15] }} status={perf.raroc >= 15 ? 'good' : perf.raroc >= 10 ? 'warning' : 'danger'} target="15.00%" targetLabel="Hurdle" index={4} />
-          <KPICard title="Utilization" value={formatPercent(product.utilizationRate)} gauge={{ value: product.utilizationRate, max: 100, thresholds: [50, 75] }} status={product.utilizationRate >= 75 ? 'good' : product.utilizationRate >= 50 ? 'warning' : 'danger'} target="75.00%" index={5} />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <KPICard title="Total AUM" value={`₹${Math.round(totalAUM)}Cr`} change="+6.2%" trend="up" trendPositive index={0} />
+          <KPICard title="Total Revenue" value={formatCurrency(totalRevenue, true)} change="+5.8%" trend="up" trendPositive index={1} />
+          <KPICard title="Portfolio NIM" value={formatPercent(avgNIM)} change="+12 bps" trend="up" trendPositive gauge={{ value: avgNIM, max: 10, thresholds: [2, 3] }} index={2} />
+          <KPICard title="Portfolio RAROC" value={formatPercent(avgRAROC)} change="+8 bps" trend="up" trendPositive gauge={{ value: avgRAROC, max: 30, thresholds: [10, 15] }} index={3} />
         </div>
       </section>
 
-      {/* Charts — 2/5 waterfall + 3/5 trend */}
+      {/* Distribution Charts */}
       <section className="space-y-4">
-        <SectionHeader title="Profitability Analysis" />
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          <div className="lg:col-span-2">
-            <ProfitabilityWaterfall
-              title="Profitability Waterfall"
-              revenue={perf.revenue}
-              costOfFunds={perf.costOfFunds}
-              operatingCost={perf.operatingCost}
-              riskCost={perf.riskCost}
-              netIncome={perf.netIncome}
-            />
-          </div>
-          <div className="lg:col-span-3">
-            <TrendChart
-              title="Revenue & Profitability Trend"
-              data={perf.monthlyData}
-              lines={[
-                { key: 'revenue', name: 'Revenue', color: '#2563a0' },
-                { key: 'netIncome', name: 'Net Income', color: '#0d7377' },
-              ]}
-              yAxisLabel="₹ Millions"
-            />
-          </div>
+        <SectionHeader title="Client Distribution" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card>
+            <CardHeader><CardTitle className="text-base">By Archetype</CardTitle></CardHeader>
+            <CardContent>
+              <ReactECharts option={archetypePieOption} style={{ height: 300 }} notMerge lazyUpdate />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle className="text-base">By Industry</CardTitle></CardHeader>
+            <CardContent>
+              <ReactECharts option={industryPieOption} style={{ height: 300 }} notMerge lazyUpdate />
+            </CardContent>
+          </Card>
         </div>
       </section>
 
+      {/* Client Table */}
       <section className="space-y-4">
-        <SectionHeader title="Revenue Flow" description="How revenue converts to net income" />
-        <SankeyChart
-          title={`${product.name} — Revenue Flow`}
-          revenue={perf.revenue}
-          costOfFunds={perf.costOfFunds}
-          operatingCost={perf.operatingCost}
-          riskCost={perf.riskCost}
-          netIncome={perf.netIncome}
-          height={280}
-        />
-      </section>
-
-      <section className="space-y-4">
-        <SectionHeader title="Pricing" description="Rate analysis & positioning" />
+        <SectionHeader title="SME Client List" />
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Pricing Analysis</CardTitle>
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <CardTitle className="text-base">All SME Clients ({filteredCustomers.length})</CardTitle>
+              <div className="flex gap-2">
+                <Select value={archetypeFilter} onValueChange={setArchetypeFilter}>
+                  <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ARCHETYPE_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={industryFilter} onValueChange={setIndustryFilter}>
+                  <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {INDUSTRY_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div>
-                <p className="text-sm text-muted-foreground">Average Rate</p>
-                <p className="text-xl font-bold">{formatPercent(product.averageRate)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Benchmark Rate</p>
-                <p className="text-xl font-bold">{formatPercent(product.benchmarkRate)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Spread vs Benchmark</p>
-                <p className="text-xl font-bold">
-                  <Badge variant={product.averageRate >= product.benchmarkRate ? 'default' : 'destructive'}>
-                    {((product.averageRate - product.benchmarkRate) * 100).toFixed(0)} bps
-                  </Badge>
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Segments Served</p>
-                <div className="flex gap-1 mt-1 flex-wrap">
-                  {product.segments.map((s) => (
-                    <Badge key={s} variant="outline" className="capitalize">{s}</Badge>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Industry</TableHead>
+                    <TableHead>Archetype</TableHead>
+                    <TableHead>Risk Band</TableHead>
+                    <TableHead className="text-right">Revenue</TableHead>
+                    <TableHead className="text-right">RAROC</TableHead>
+                    <TableHead className="text-right">NIM</TableHead>
+                    <TableHead>Products</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredCustomers.map((c) => (
+                    <TableRow key={c.id} className={getRowStatusClass(getCustomerRowStatus(c))}>
+                      <TableCell className="font-medium">{c.name}</TableCell>
+                      <TableCell className="text-sm">{c.industry}</TableCell>
+                      <TableCell>
+                        <Badge variant="seasonal">{ARCHETYPE_LABELS[c.archetype]}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={getRiskBadgeVariant(c.riskBand)}>{c.riskBand}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{formatCurrency(c.totalRevenue, true)}</TableCell>
+                      <TableCell className="text-right">
+                        <MetricCell value={c.raroc} formatted={formatPercent(c.raroc)} thresholds={[10, 15]} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <MetricCell value={c.nim} formatted={formatPercent(c.nim)} thresholds={[2, 3]} />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {c.products.map((p) => (
+                            <Badge key={p} variant="outline" className="text-[10px] px-1.5">{p}</Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </div>
-              </div>
+                </TableBody>
+              </Table>
             </div>
           </CardContent>
         </Card>
       </section>
-
-      <section className="space-y-4">
-        <SectionHeader title="Customer Distribution" />
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Customers Using {product.name}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Segment</TableHead>
-                  <TableHead>Tier</TableHead>
-                  <TableHead className="text-right">Total Revenue</TableHead>
-                  <TableHead className="text-right">Net Income</TableHead>
-                  <TableHead className="text-right">RAROC</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {productCustomers.slice(0, 15).map((cust) => (
-                  <TableRow key={cust.id}>
-                    <TableCell>
-                      <Link href={`/dashboard/relationship?customer=${cust.id}`} className="font-medium text-primary hover:underline">
-                        {cust.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell><Badge variant="outline" className="capitalize">{cust.segment}</Badge></TableCell>
-                    <TableCell><Badge variant="outline" className="capitalize">{cust.tier}</Badge></TableCell>
-                    <TableCell className="text-right">{formatCurrency(cust.totalRevenue, true)}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(cust.netIncome, true)}</TableCell>
-                    <TableCell className="text-right">
-                      <MetricCell value={cust.raroc} formatted={formatPercent(cust.raroc)} thresholds={[10, 15]} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </section>
     </div>
-  );
-}
-
-export default function ProductManagerDashboard() {
-  return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <ProductManagerContent />
-    </Suspense>
   );
 }

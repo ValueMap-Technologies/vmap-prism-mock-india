@@ -268,4 +268,13 @@
   [style*="animation-delay"] {
     animation: none !important;
   }
+
+  /* Tabs: show all content, hide tab controls */
+  [data-slot="tabs-content"] {
+    display: block !important;
+    opacity: 1 !important;
+  }
+  [data-slot="tabs-list"] {
+    display: none !important;
+  }
 }

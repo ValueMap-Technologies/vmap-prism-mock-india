@@ -12,14 +12,14 @@ interface RoleContextType {
 }
 
 const RoleContext = createContext<RoleContextType>({
-  role: 'executive',
+  role: 'relationship-manager',
   setRole: () => {},
-  roleLabel: 'CFO / Executive',
-  defaultPath: '/dashboard/executive',
+  roleLabel: 'Relationship Manager',
+  defaultPath: '/dashboard/relationship-manager',
 });
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>('executive');
+  const [role, setRole] = useState<Role>('relationship-manager');
   const config = getRoleConfig(role);
 
   return (

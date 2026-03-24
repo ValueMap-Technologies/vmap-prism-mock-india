@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { FileText, Download, FileSpreadsheet } from 'lucide-react';
 import { usePrint } from '@/hooks/use-print';
+import { generateSegmentReport } from '@/lib/generate-segment-report';
 import { toast } from 'sonner';
 
 const REPORTS = [
@@ -21,8 +22,10 @@ const REPORTS = [
 export default function ReportsPage() {
   const { handlePrint } = usePrint();
 
-  const handleExport = (reportName: string, format: string) => {
-    if (format === 'PDF') {
+  const handleExport = (reportId: string, reportName: string, format: string) => {
+    if (format === 'PDF' && reportId === 'segment-perf') {
+      generateSegmentReport();
+    } else if (format === 'PDF') {
       toast.info(`Printing current view — select "Save as PDF" in the print dialog`, { duration: 4000 });
       handlePrint();
     } else {
@@ -39,18 +42,21 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {REPORTS.map((report) => (
-          <Card key={report.id}>
+          <Card key={report.id} className={report.id === 'segment-perf' ? 'border-teal-500/40 ring-1 ring-teal-500/20' : ''}>
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/10">
-                    <FileText className="h-4 w-4 text-primary" />
+                  <div className={`p-2 rounded-lg ${report.id === 'segment-perf' ? 'bg-teal-500/10' : 'bg-primary/10'}`}>
+                    <FileText className={`h-4 w-4 ${report.id === 'segment-perf' ? 'text-teal-600 dark:text-teal-400' : 'text-primary'}`} />
                   </div>
                   <div>
                     <CardTitle className="text-sm">{report.name}</CardTitle>
                     <div className="flex gap-2 mt-1">
                       <Badge variant="outline" className="text-xs">{report.category}</Badge>
                       <Badge variant="secondary" className="text-xs">{report.frequency}</Badge>
+                      {report.id === 'segment-perf' && (
+                        <Badge variant="opportunity" className="text-xs">Sample PDF Report Available</Badge>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -62,7 +68,7 @@ export default function ReportsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleExport(report.name, 'PDF')}
+                  onClick={() => handleExport(report.id, report.name, 'PDF')}
                 >
                   <Download className="h-3.5 w-3.5 mr-1.5" />
                   PDF
@@ -70,7 +76,7 @@ export default function ReportsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleExport(report.name, 'Excel')}
+                  onClick={() => handleExport(report.id, report.name, 'Excel')}
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" />
                   Excel

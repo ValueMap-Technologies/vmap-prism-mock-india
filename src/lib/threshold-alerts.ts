@@ -1,5 +1,6 @@
 import { SEGMENTS, getTotalKPIs } from '@/data/segments';
 import { PRODUCT_PERFORMANCE } from '@/data/product-performance';
+import { ADVISORY_ALERTS } from '@/data/alerts';
 
 export interface ThresholdAlert {
   metric: string;
@@ -22,18 +23,18 @@ export function getThresholdAlerts(): ThresholdAlert[] {
   const alerts: ThresholdAlert[] = [];
   const kpis = getTotalKPIs();
 
-  // Enterprise-level checks
+  // Enterprise-level checks — link to segment cockpit
   if (kpis.raroc < THRESHOLDS.raroc) {
-    alerts.push({ metric: 'RAROC', scope: 'Enterprise', actual: kpis.raroc, target: THRESHOLDS.raroc, unit: '%', href: '/dashboard/executive' });
+    alerts.push({ metric: 'RAROC', scope: 'Enterprise', actual: kpis.raroc, target: THRESHOLDS.raroc, unit: '%', href: '/dashboard/segment' });
   }
   if (kpis.nim < THRESHOLDS.nim) {
-    alerts.push({ metric: 'NIM', scope: 'Enterprise', actual: kpis.nim, target: THRESHOLDS.nim, unit: '%', href: '/dashboard/executive' });
+    alerts.push({ metric: 'NIM', scope: 'Enterprise', actual: kpis.nim, target: THRESHOLDS.nim, unit: '%', href: '/dashboard/segment' });
   }
   if (kpis.roa < THRESHOLDS.roa) {
-    alerts.push({ metric: 'ROA', scope: 'Enterprise', actual: kpis.roa, target: THRESHOLDS.roa, unit: '%', href: '/dashboard/executive' });
+    alerts.push({ metric: 'ROA', scope: 'Enterprise', actual: kpis.roa, target: THRESHOLDS.roa, unit: '%', href: '/dashboard/segment' });
   }
   if (kpis.roe < THRESHOLDS.roe) {
-    alerts.push({ metric: 'ROE', scope: 'Enterprise', actual: kpis.roe, target: THRESHOLDS.roe, unit: '%', href: '/dashboard/executive' });
+    alerts.push({ metric: 'ROE', scope: 'Enterprise', actual: kpis.roe, target: THRESHOLDS.roe, unit: '%', href: '/dashboard/segment' });
   }
 
   // Segment-level checks
@@ -54,4 +55,14 @@ export function getThresholdAlerts(): ThresholdAlert[] {
   }
 
   return alerts;
+}
+
+/** Count of advisory alerts from @/data/alerts.ts */
+export function getAdvisoryAlertCount(): number {
+  return ADVISORY_ALERTS.length;
+}
+
+/** Get combined alert count (threshold + advisory) */
+export function getTotalAlertCount(): number {
+  return getThresholdAlerts().length + getAdvisoryAlertCount();
 }
